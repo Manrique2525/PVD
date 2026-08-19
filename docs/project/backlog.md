@@ -146,18 +146,18 @@
 
 ---
 
-## Sprint 4 — Scanner
+## Sprint 4 — Scanner ✅ COMPLETED
 
-| # | Tarea | Prioridad | Dependencia |
-|---|-------|-----------|-------------|
-| 4.1 | Integración cámara (getUserMedia) | P0 | — |
-| 4.2 | Decodificación códigos de barras | P0 | 4.1 |
-| 4.3 | Búsqueda local por código | P0 | 4.2, Sprint 3 |
-| 4.4 | Protección lecturas duplicadas | P0 | 4.3 |
-| 4.5 | Producto encontrado → carrito | P0 | 4.3 |
-| 4.6 | Producto no encontrado → opciones | P1 | 4.3 |
-| 4.7 | Producto desactivado → alerta | P1 | 4.3 |
-| 4.8 | UX mobile scanner | P0 | 4.1 |
+| # | Tarea | Prioridad | Dependencia | Estado |
+|---|-------|-----------|-------------|--------|
+| 4.1 | Integración cámara (getUserMedia via html5-qrcode) | P0 | — | ✅ Completado |
+| 4.2 | Decodificación códigos de barras (EAN-13, UPC-A, etc.) | P0 | 4.1 | ✅ Completado |
+| 4.3 | Búsqueda local por código (SQLite, sin HTTP) | P0 | 4.2, Sprint 3 | ✅ Completado |
+| 4.4 | Protección lecturas duplicadas (cooldown 800ms) | P0 | 4.3 | ✅ Completado |
+| 4.5 | Producto encontrado → carrito (cart store) | P0 | 4.3 | ✅ Completado |
+| 4.6 | Producto no encontrado → opciones | P1 | 4.3 | ✅ Completado |
+| 4.7 | Producto desactivado → alerta | P1 | 4.3 | ✅ Completado |
+| 4.8 | UX mobile scanner (fullscreen) y desktop (modal) | P0 | 4.1 | ✅ Completado |
 
 ---
 

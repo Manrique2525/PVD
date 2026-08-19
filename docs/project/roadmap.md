@@ -184,17 +184,28 @@ Sprint 15  Producción
 ---
 
 ### Sprint 4 — Scanner
+**Estado:** ✅ COMPLETADO
 **Objetivo:** Escanear productos con la cámara del teléfono.
 
 **Entregables:**
-- [ ] Integración cámara (getUserMedia)
-- [ ] Decodificación de códigos de barras
-- [ ] Búsqueda local del código escaneado
-- [ ] Protección contra lecturas duplicadas
-- [ ] Producto encontrado → agregar al carrito
-- [ ] Producto no encontrado → opciones
-- [ ] Producto desactivado → alerta
-- [ ] UX en mobile
+- [x] Integración cámara (getUserMedia via html5-qrcode)
+- [x] Decodificación de códigos de barras (EAN-13, UPC-A, EAN-8, UPC-E, Code 128, Code 39)
+- [x] Búsqueda local del código escaneado (SQLite, sin HTTP)
+- [x] Protección contra lecturas duplicadas (cooldown configurable 800ms)
+- [x] Producto encontrado → agregar al carrito (via cart store)
+- [x] Producto no encontrado → opciones (Buscar/Cancelar)
+- [x] Producto desactivado → alerta
+- [x] UX en mobile (fullscreen) y desktop (modal)
+- [x] Torch/linterna cuando disponible
+- [x] Camera permission handling (6 estados)
+- [x] Camera cleanup (stop, destroy, tracks stopped)
+- [x] Barcode normalization (trim, string, sin conversión a number)
+- [x] Haptic feedback cuando disponible
+- [x] Cart store mínimo para integración
+- [x] PosView integrada con scanner
+- [x] Tests: 45 nuevos
+- [x] TypeScript: zero errors
+- [x] Build: successful
 
 ---
 
