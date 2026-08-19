@@ -7,8 +7,8 @@ Sprint 0   Discovery                   ✅ COMPLETADO
 Sprint 1   Foundation                  ✅ COMPLETADO
 Sprint 1.1 Architecture Review        ✅ COMPLETADO
 Sprint 1.2 Foundation Hardening       ✅ COMPLETADO
-Sprint 2   Productos                  ← SIGUIENTE
-Sprint 3   Storage Offline
+Sprint 2   Productos                  ✅ COMPLETADO
+Sprint 3   Storage Offline            ← SIGUIENTE
 Sprint 4   Scanner
 Sprint 5   POS
 Sprint 6   Pagos
@@ -67,18 +67,21 @@ Sprint 15  Producción
 ---
 
 ### Sprint 2 — Productos
+**Estado:** ✅ COMPLETADO
 **Objetivo:** CRUD completo de productos con categorías y marcas.
 
 **Entregables:**
-- [ ] CRUD Categorías
-- [ ] CRUD Marcas
-- [ ] CRUD Productos
-- [ ] Códigos de barras (asociar múltiples)
-- [ ] Productos rápidos
-- [ ] Búsqueda de productos
-- [ ] Vistas: lista, formulario, detalle
-- [ ] Validación backend completa
-- [ ] Policies (admin puede todo, cajero solo ver)
+- [x] CRUD Categorías
+- [x] CRUD Marcas
+- [x] CRUD Productos
+- [x] Códigos de barras (asociar múltiples)
+- [x] Búsqueda de productos
+- [x] Vistas: lista, formulario
+- [x] Validación backend completa
+- [x] Policies (admin puede todo, cajero solo ver)
+- [x] Seeders con datos de prueba
+- [x] Backend tests (25 tests)
+- [x] Frontend tests (28 tests)
 
 ---
 

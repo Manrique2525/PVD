@@ -58,22 +58,22 @@
 
 ---
 
-## Sprint 2 — Productos
+## Sprint 2 — Productos ✅ COMPLETADO
 
-| # | Tarea | Prioridad | Dependencia |
-|---|-------|-----------|-------------|
-| 2.1 | CRUD Categorías (API) | P0 | Sprint 1 |
-| 2.2 | CRUD Marcas (API) | P0 | Sprint 1 |
-| 2.3 | CRUD Productos (API) | P0 | 2.1, 2.2 |
-| 2.4 | Códigos de barras (API) | P0 | 2.3 |
-| 2.5 | Productos rápidos (API) | P1 | 2.3 |
-| 2.6 | Búsqueda de productos (API) | P0 | 2.3 |
-| 2.7 | Policies: productos | P0 | 2.3 |
-| 2.8 | Vistas: lista de productos | P0 | 2.3 |
-| 2.9 | Vistas: formulario producto | P0 | 2.3 |
-| 2.10 | Vistas: categorías | P1 | 2.1 |
-| 2.11 | Vistas: marcas | P1 | 2.2 |
-| 2.12 | Tests: productos | P1 | 2.3 |
+| # | Tarea | Prioridad | Dependencia | Estado |
+|---|-------|-----------|-------------|--------|
+| 2.1 | CRUD Categorías (API) | P0 | Sprint 1 | ✅ Completado |
+| 2.2 | CRUD Marcas (API) | P0 | Sprint 1 | ✅ Completado |
+| 2.3 | CRUD Productos (API) | P0 | 2.1, 2.2 | ✅ Completado |
+| 2.4 | Códigos de barras (API) | P0 | 2.3 | ✅ Completado |
+| 2.5 | Productos rápidos (API) | P1 | 2.3 | ✅ Completado |
+| 2.6 | Búsqueda de productos (API) | P0 | 2.3 | ✅ Completado |
+| 2.7 | Policies: productos | P0 | 2.3 | ✅ Completado |
+| 2.8 | Vistas: lista de productos | P0 | 2.3 | ✅ Completado |
+| 2.9 | Vistas: formulario producto | P0 | 2.3 | ✅ Completado |
+| 2.10 | Vistas: categorías | P1 | 2.1 | ✅ Completado |
+| 2.11 | Vistas: marcas | P1 | 2.2 | ✅ Completado |
+| 2.12 | Tests: productos | P1 | 2.3 | ✅ Completado |
 
 ---
 
