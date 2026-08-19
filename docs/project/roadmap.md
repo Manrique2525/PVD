@@ -3,60 +3,66 @@
 ## Vista General
 
 ```
-Sprint 0  Discovery                    ← ESTAMOS AQUÍ
-Sprint 1  Foundation                   ← SIGUIENTE
-Sprint 2  Productos
-Sprint 3  Storage Offline
-Sprint 4  Scanner
-Sprint 5  POS
-Sprint 6  Pagos
-Sprint 7  Caja
-Sprint 8  Inventario
-Sprint 9  Compras
-Sprint 10 Sincronización
-Sprint 11 Reportes
-Sprint 12 Importación/Exportación
-Sprint 13 Seguridad/Auditoría
-Sprint 14 E2E/QA
-Sprint 15 Producción
+Sprint 0   Discovery                   ✅ COMPLETADO
+Sprint 1   Foundation                  ✅ COMPLETADO
+Sprint 1.1 Architecture Review        ✅ COMPLETADO
+Sprint 1.2 Foundation Hardening       ✅ COMPLETADO
+Sprint 2   Productos                  ← SIGUIENTE
+Sprint 3   Storage Offline
+Sprint 4   Scanner
+Sprint 5   POS
+Sprint 6   Pagos
+Sprint 7   Caja
+Sprint 8   Inventario
+Sprint 9   Compras
+Sprint 10  Sincronización
+Sprint 11  Reportes
+Sprint 12  Importación/Exportación
+Sprint 13  Seguridad/Auditoría
+Sprint 14  E2E/QA
+Sprint 15  Producción
 ```
 
 ## Detalle por Sprint
 
 ### Sprint 0 — Discovery
-**Estado:** EN PROGRESO
+**Estado:** ✅ COMPLETADO
 **Código:** NO
 
 **Entregables:**
-- [ ] Visión del producto
-- [ ] Requisitos funcionales y no funcionales
-- [ ] Historias de usuario
-- [ ] Alcance
-- [ ] Modelo de datos
-- [ ] Arquitectura
-- [ ] Estrategia offline
-- [ ] Protocolo de sync
-- [ ] Seguridad
-- [ ] Roadmap
-- [ ] Backlog
-- [ ] Decisiones pendientes
+- [x] Visión del producto
+- [x] Requisitos funcionales y no funcionales
+- [x] Historias de usuario
+- [x] Alcance
+- [x] Modelo de datos
+- [x] Arquitectura
+- [x] Estrategia offline
+- [x] Protocolo de sync
+- [x] Seguridad
+- [x] Roadmap
+- [x] Backlog
+- [x] Decisiones pendientes
 
 ---
 
 ### Sprint 1 — Foundation
+**Estado:** ✅ COMPLETADO
 **Objetivo:** Tener el proyecto corriendo con autenticación básica.
 
 **Entregables:**
-- [ ] Laravel 12 instalado y configurado
-- [ ] Vue 3 + Vite + TypeScript + Tailwind configurado
-- [ ] PostgreSQL configurado
-- [ ] Migraciones iniciales
-- [ ] Modelo User con roles
-- [ ] Auth API (login, logout, me)
-- [ ] Login View en frontend
-- [ ] Router con guardias
-- [ ] Layout base (header, sidebar)
-- [ ] PWA manifest básico
+- [x] Laravel 12 instalado y configurado
+- [x] Vue 3 + Vite + TypeScript + Tailwind configurado
+- [x] PostgreSQL configurado
+- [x] Migraciones iniciales
+- [x] Modelo User con roles
+- [x] Auth API (login, logout, me)
+- [x] Login View en frontend
+- [x] Router con guardias
+- [x] Layout base (header, sidebar)
+- [x] PWA manifest básico
+- [x] Rate limiting en login
+- [x] Frontend tests (Vitest)
+- [x] Documentación actualizada
 
 ---
 

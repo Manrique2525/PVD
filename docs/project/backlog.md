@@ -9,7 +9,7 @@
 
 ---
 
-## Sprint 0 — Discovery (ACTUAL)
+## Sprint 0 — Discovery ✅ COMPLETADO
 
 | # | Tarea | Prioridad | Estado |
 |---|-------|-----------|--------|
@@ -30,28 +30,31 @@
 | 0.15 | Roadmap | P1 | ✅ Completado |
 | 0.16 | Backlog | P1 | ✅ Completado |
 | 0.17 | Decisiones pendientes | P1 | ✅ Completado |
-| 0.18 | Plan de testing | P1 | ⏳ Pendiente |
-| 0.19 | ADRs iniciales | P1 | ⏳ Pendiente |
-| 0.20 | Confirmar con usuario | P0 | ⏳ Esperando |
+| 0.18 | Plan de testing | P1 | ✅ Completado |
+| 0.19 | ADRs iniciales | P1 | ✅ Completado |
+| 0.20 | Confirmar con usuario | P0 | ✅ Completado |
 
 ---
 
-## Sprint 1 — Foundation
+## Sprint 1 — Foundation ✅ COMPLETADO
 
-| # | Tarea | Prioridad | Dependencia |
-|---|-------|-----------|-------------|
-| 1.1 | Instalar Laravel 12 | P0 | — |
-| 1.2 | Configurar PostgreSQL | P0 | 1.1 |
-| 1.3 | Crear migraciones iniciales | P0 | 1.2 |
-| 1.4 | Modelo User + roles | P0 | 1.3 |
-| 1.5 | Auth API (login, logout, me) | P0 | 1.4 |
-| 1.6 | Instalar Vue 3 + Vite + TS + Tailwind | P0 | — |
-| 1.7 | Login View | P0 | 1.5, 1.6 |
-| 1.8 | Router con guardias | P0 | 1.7 |
-| 1.9 | Layout base (header, sidebar) | P1 | 1.6 |
-| 1.10 | PWA manifest básico | P1 | 1.6 |
-| 1.11 | Seeders iniciales | P1 | 1.3 |
-| 1.12 | Tests: Auth | P1 | 1.5 |
+| # | Tarea | Prioridad | Estado |
+|---|-------|-----------|--------|
+| 1.1 | Instalar Laravel 12 | P0 | ✅ Completado |
+| 1.2 | Configurar PostgreSQL | P0 | ✅ Completado |
+| 1.3 | Crear migraciones iniciales | P0 | ✅ Completado |
+| 1.4 | Modelo User + roles | P0 | ✅ Completado |
+| 1.5 | Auth API (login, logout, me) | P0 | ✅ Completado |
+| 1.6 | Instalar Vue 3 + Vite + TS + Tailwind | P0 | ✅ Completado |
+| 1.7 | Login View | P0 | ✅ Completado |
+| 1.8 | Router con guardias | P0 | ✅ Completado |
+| 1.9 | Layout base (header, sidebar) | P1 | ✅ Completado |
+| 1.10 | PWA manifest básico | P1 | ✅ Completado |
+| 1.11 | Seeders iniciales | P1 | ✅ Completado |
+| 1.12 | Tests: Auth | P1 | ✅ Completado |
+| 1.13 | Rate limiting login | P1 | ✅ Completado |
+| 1.14 | Frontend tests (Vitest) | P1 | ✅ Completado |
+| 1.15 | Documentación actualizada | P1 | ✅ Completado |
 
 ---
 
