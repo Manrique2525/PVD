@@ -26,6 +26,7 @@ Thumbs.db
 /build/
 /public/build/
 /public/hot
+/frontend/dist/
 
 # Logs
 *.log
@@ -44,3 +45,9 @@ yarn-error.log*
 # Temporary
 /tmp/
 /storage/tmp/
+
+# Database
+database/database.sqlite
+
+# Laravel Sanctum
+storage/*.key
