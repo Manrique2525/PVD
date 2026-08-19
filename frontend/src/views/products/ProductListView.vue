@@ -199,7 +199,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { productService, type Product, type ProductFilters } from '@/services/product'
 import ProductForm from './ProductForm.vue'
@@ -299,5 +299,9 @@ watch(currentPage, () => {
 
 onMounted(() => {
   loadProducts()
+})
+
+onUnmounted(() => {
+  clearTimeout(searchTimeout)
 })
 </script>

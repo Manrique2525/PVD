@@ -145,7 +145,7 @@
                 />
               </div>
 
-              <!-- Barcode -->
+              <!-- Barcode (create) -->
               <div class="sm:col-span-2" v-if="!product">
                 <label for="barcode" class="block text-sm font-medium text-gray-700">Código de Barras</label>
                 <input
@@ -155,6 +155,51 @@
                   class="mt-1 block w-full rounded-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
                   placeholder="Escanear o digitar código"
                 />
+              </div>
+
+              <!-- Barcodes (edit) -->
+              <div class="sm:col-span-2" v-if="product">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Códigos de Barras</label>
+                <div v-if="barcodes.length > 0" class="space-y-2 mb-3">
+                  <div v-for="bc in barcodes" :key="bc.id" class="flex items-center justify-between rounded-md bg-gray-50 px-3 py-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-mono text-gray-900">{{ bc.code }}</span>
+                      <span class="text-xs text-gray-500">{{ bc.type }}</span>
+                      <span v-if="bc.is_primary" class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-medium">Principal</span>
+                    </div>
+                    <div class="flex items-center gap-2" v-if="auth.user?.role === 'admin'">
+                      <button
+                        v-if="!bc.is_primary"
+                        @click="setPrimaryBarcode(bc)"
+                        type="button"
+                        class="text-xs text-blue-600 hover:text-blue-800"
+                      >Principal</button>
+                      <button
+                        @click="removeBarcode(bc)"
+                        type="button"
+                        class="text-xs text-red-600 hover:text-red-800"
+                      >Eliminar</button>
+                    </div>
+                  </div>
+                </div>
+                <p v-else class="text-sm text-gray-500 mb-3">Sin códigos de barras.</p>
+                <div v-if="auth.user?.role === 'admin'" class="flex gap-2">
+                  <input
+                    v-model="newBarcode"
+                    type="text"
+                    placeholder="Nuevo código de barras"
+                    class="block flex-1 rounded-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
+                  />
+                  <button
+                    type="button"
+                    @click="addNewBarcode"
+                    :disabled="!newBarcode || savingBarcode"
+                    class="rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    {{ savingBarcode ? 'Agregando...' : 'Agregar' }}
+                  </button>
+                </div>
+                <p v-if="barcodeError" class="mt-1 text-sm text-red-600">{{ barcodeError }}</p>
               </div>
 
               <!-- Active -->
@@ -171,12 +216,18 @@
             </div>
 
             <!-- Margin Preview -->
-            <div v-if="form.sale_price && form.purchase_price" class="rounded-md bg-gray-50 p-3">
+            <div v-if="form.sale_price > 0 && form.purchase_price > 0" class="rounded-md bg-gray-50 p-3">
               <p class="text-sm text-gray-600">
                 Margen: <span class="font-semibold">${{ (form.sale_price - form.purchase_price).toFixed(2) }}</span>
-                <span v-if="form.purchase_price > 0" class="text-gray-500">
+                <span class="text-gray-500">
                   ({{ (((form.sale_price - form.purchase_price) / form.purchase_price) * 100).toFixed(1) }}%)
                 </span>
+              </p>
+            </div>
+            <div v-else-if="form.sale_price > 0 && (!form.purchase_price || form.purchase_price <= 0)" class="rounded-md bg-gray-50 p-3">
+              <p class="text-sm text-gray-600">
+                Margen: <span class="text-gray-400">—</span>
+                <span class="text-gray-500">(definir precio de compra)</span>
               </p>
             </div>
 
@@ -211,7 +262,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { productService, type Product, type Category, type Brand, type Unit } from '@/services/product'
+import { useAuthStore } from '@/stores/auth'
+import { productService, type Product, type Category, type Brand, type Unit, type ProductBarcode } from '@/services/product'
+
+const auth = useAuthStore()
 
 const props = defineProps<{
   product: Product | null
@@ -225,9 +279,13 @@ const emit = defineEmits<{
 const categories = ref<Category[]>([])
 const brands = ref<Brand[]>([])
 const units = ref<Unit[]>([])
+const barcodes = ref<ProductBarcode[]>([])
 
 const saving = ref(false)
 const error = ref('')
+const newBarcode = ref('')
+const savingBarcode = ref(false)
+const barcodeError = ref('')
 
 const form = ref({
   sku: props.product?.sku || '',
@@ -254,6 +312,10 @@ onMounted(async () => {
     categories.value = catRes.data
     brands.value = brandRes.data
     units.value = unitRes.data
+
+    if (props.product) {
+      barcodes.value = props.product.barcodes || []
+    }
   } catch (err) {
     console.error('Error loading form data:', err)
   }
@@ -298,6 +360,67 @@ async function handleSubmit() {
     }
   } finally {
     saving.value = false
+  }
+}
+
+async function addNewBarcode() {
+  if (!props.product || !newBarcode.value) return
+  barcodeError.value = ''
+  savingBarcode.value = true
+  try {
+    const res = await productService.addBarcode(props.product.id, {
+      code: newBarcode.value,
+      type: 'UNKNOWN',
+      is_primary: barcodes.value.length === 0,
+    })
+    barcodes.value.push(res.data)
+    newBarcode.value = ''
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'response' in err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      barcodeError.value = axiosErr.response?.data?.message || 'Error al agregar código.'
+    } else {
+      barcodeError.value = 'Error al agregar código.'
+    }
+  } finally {
+    savingBarcode.value = false
+  }
+}
+
+async function removeBarcode(bc: ProductBarcode) {
+  if (!props.product) return
+  try {
+    await productService.removeBarcode(props.product.id, bc.id)
+    barcodes.value = barcodes.value.filter(b => b.id !== bc.id)
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'response' in err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      barcodeError.value = axiosErr.response?.data?.message || 'Error al eliminar código.'
+    } else {
+      barcodeError.value = 'Error al eliminar código.'
+    }
+  }
+}
+
+async function setPrimaryBarcode(bc: ProductBarcode) {
+  if (!props.product) return
+  try {
+    await productService.addBarcode(props.product.id, {
+      code: bc.code,
+      type: bc.type,
+      is_primary: true,
+    })
+    barcodes.value = barcodes.value.map(b => ({
+      ...b,
+      is_primary: b.id === bc.id,
+    }))
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'response' in err) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      barcodeError.value = axiosErr.response?.data?.message || 'Error al cambiar principal.'
+    } else {
+      barcodeError.value = 'Error al cambiar principal.'
+    }
   }
 }
 </script>
