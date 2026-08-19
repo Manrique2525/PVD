@@ -260,4 +260,301 @@ class ProductTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['sale_price']);
     }
+
+    public function test_duplicate_barcode_across_products_fails(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $productA = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Product A',
+            'sale_price' => 10.00,
+        ]);
+
+        $productA->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $productB = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000002',
+            'name' => 'Product B',
+            'sale_price' => 15.00,
+        ]);
+
+        $response = $this->postJson("/api/v1/products/{$productB->id}/barcodes", [
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'El código de barras ya está registrado en otro producto.',
+            ]);
+    }
+
+    public function test_same_product_with_different_barcodes_works(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Multi Barcode Product',
+            'sale_price' => 10.00,
+        ]);
+
+        $responseA = $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $responseA->assertStatus(201);
+
+        $responseB = $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'code' => '7501020526020',
+            'type' => 'EAN-13',
+            'is_primary' => false,
+        ]);
+
+        $responseB->assertStatus(201);
+
+        $this->assertDatabaseHas('product_barcodes', [
+            'product_id' => $product->id,
+            'code' => '7501020526013',
+        ]);
+        $this->assertDatabaseHas('product_barcodes', [
+            'product_id' => $product->id,
+            'code' => '7501020526020',
+        ]);
+    }
+
+    public function test_two_primary_barcodes_on_same_product_fails(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Primary Test Product',
+            'sale_price' => 10.00,
+        ]);
+
+        $product->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $response = $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'code' => '7501020526020',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $response->assertStatus(422);
+    }
+
+    public function test_changing_primary_barcode_works(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Primary Switch Product',
+            'sale_price' => 10.00,
+        ]);
+
+        $barcodeA = $product->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $barcodeB = $product->barcodes()->create([
+            'code' => '7501020526020',
+            'type' => 'EAN-13',
+            'is_primary' => false,
+        ]);
+
+        $barcodeA->update(['is_primary' => false]);
+        $barcodeB->update(['is_primary' => true]);
+
+        $this->assertDatabaseHas('product_barcodes', [
+            'id' => $barcodeA->id,
+            'is_primary' => false,
+        ]);
+        $this->assertDatabaseHas('product_barcodes', [
+            'id' => $barcodeB->id,
+            'is_primary' => true,
+        ]);
+    }
+
+    public function test_sku_auto_generation_is_sequential(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product1Data = [
+            'name' => 'Product 1',
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'purchase_price' => 5.00,
+            'sale_price' => 10.00,
+            'stock' => 50,
+            'min_stock' => 10,
+        ];
+
+        $response1 = $this->postJson('/api/v1/products', $product1Data);
+        $response1->assertStatus(201);
+        $sku1 = $response1->json('data.sku');
+
+        $product2Data = [
+            'name' => 'Product 2',
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'purchase_price' => 8.00,
+            'sale_price' => 15.00,
+            'stock' => 30,
+            'min_stock' => 5,
+        ];
+
+        $response2 = $this->postJson('/api/v1/products', $product2Data);
+        $response2->assertStatus(201);
+        $sku2 = $response2->json('data.sku');
+
+        $this->assertNotEquals($sku1, $sku2);
+        $this->assertEquals(6, strlen($sku1));
+        $this->assertEquals(6, strlen($sku2));
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $sku1);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $sku2);
+    }
+
+    public function test_cashier_cannot_remove_barcode(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($admin);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Barcode Test',
+            'sale_price' => 10.00,
+        ]);
+
+        $barcode = $product->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $cashier = User::factory()->create(['role' => 'cashier', 'is_active' => true]);
+        Sanctum::actingAs($cashier);
+
+        $response = $this->deleteJson("/api/v1/products/{$product->id}/barcodes/{$barcode->id}");
+
+        $response->assertStatus(403);
+        $this->assertDatabaseHas('product_barcodes', ['id' => $barcode->id]);
+    }
+
+    public function test_admin_can_remove_barcode(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Barcode Delete Test',
+            'sale_price' => 10.00,
+        ]);
+
+        $barcode = $product->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $response = $this->deleteJson("/api/v1/products/{$product->id}/barcodes/{$barcode->id}");
+
+        $response->assertStatus(200);
+        $this->assertDatabaseMissing('product_barcodes', ['id' => $barcode->id]);
+    }
+
+    public function test_cashier_cannot_add_barcode(): void
+    {
+        $user = User::factory()->create(['role' => 'cashier', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $product = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Barcode Add Test',
+            'sale_price' => 10.00,
+        ]);
+
+        $response = $this->postJson("/api/v1/products/{$product->id}/barcodes", [
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+        ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_duplicate_barcode_via_create_product_fails(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($user);
+
+        $productA = Product::create([
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'sku' => '000001',
+            'name' => 'Product A',
+            'sale_price' => 10.00,
+        ]);
+
+        $productA->barcodes()->create([
+            'code' => '7501020526013',
+            'type' => 'EAN-13',
+            'is_primary' => true,
+        ]);
+
+        $response = $this->postJson('/api/v1/products', [
+            'name' => 'Product B',
+            'category_id' => $this->category->id,
+            'unit_id' => $this->unit->id,
+            'purchase_price' => 8.00,
+            'sale_price' => 15.00,
+            'stock' => 30,
+            'min_stock' => 5,
+            'barcodes' => [
+                ['code' => '7501020526013', 'type' => 'EAN-13', 'is_primary' => true],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'El código de barras ya está registrado en otro producto.',
+            ]);
+    }
 }
