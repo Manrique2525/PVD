@@ -32,7 +32,7 @@ Se evaluaron tres alternativas principales para el almacenamiento offline.
 | SQL | No nativo (requiere librería como Dexie.js) |
 | Transacciones | Sí, ACID |
 | Persistencia | Sí, sobrevive reinicios |
-| Rendimiento | Bueno para lecturas,写字 lento para许多 operaciones |
+| Rendimiento | Bueno para lecturas, lento para muchas operaciones |
 | Compatibilidad | Chrome, Firefox, Safari, Edge — universal |
 | Tamaño | Sin dependencias externas |
 | Concurrencia | Maneja bien con transacciones |
@@ -102,7 +102,7 @@ Se evaluaron tres alternativas principales para el almacenamiento offline.
 ```
 1. Al iniciar la app, detectar capabilities del navegador
 2. Si OPFS disponible: usar SQLite WASM + OPFS
-3. Si OPSO no disponible: usar IndexedDB con Dexie.js
+3. Si OPFS no disponible: usar IndexedDB con Dexie.js
 4. Misma abstracción (interface) para ambos engines
 5. La lógica de negocio no cambia, solo el storage engine
 ```
