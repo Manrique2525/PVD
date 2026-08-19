@@ -62,11 +62,29 @@ La solución debe ser mantenible por un equipo pequeño.
 - Aplicaciones nativas
 - Hardware especializado
 
+## Repositorio
+
+**GitHub:** https://github.com/Manrique2525/PVD.git
+
+**Rama principal:** `main`
+
 ## Convenciones
 
 ### Git
 
-Commits pequeños con formato:
+**Branch strategy:**
+- `main` — rama estable, siempre funcional
+- `feature/<nombre>` — funcionalidades grandes
+- `fix/<nombre>` — correcciones
+- `docs/<nombre>` — documentación
+
+**Flujo:**
+1. Crear rama desde `main`
+2. Desarrollar y commitear
+3. Push a la rama feature
+4. Merge a `main` (después de revisión)
+
+**Commits pequeños con formato Conventional Commits:**
 
 ```
 feat(pos): add barcode scanner
@@ -74,7 +92,22 @@ feat(sync): add offline queue
 fix(sync): prevent duplicate sales
 test(pos): add offline checkout test
 docs(sync): document synchronization protocol
+docs(discovery): complete sprint 0 documentation
+chore(repo): configure project repository
+feat(auth): implement authentication
+feat(products): implement product catalog
+feat(pos): implement checkout
+feat(scanner): implement barcode scanner
+feat(offline): implement local database
+feat(sync): implement synchronization engine
 ```
+
+**Reglas:**
+- SIEMPRE revisar `git status` antes de commit
+- NUNCA commitear: .env, secrets, passwords, tokens, API keys
+- NUNCA hacer force push sin autorización explícita
+- Commits pequeños y descriptivos
+- Un commit por cambio lógico
 
 ### Backend
 
@@ -153,6 +186,22 @@ pro-gateway-pos/
 ├── AGENTS.md
 ├── README.md
 └── .gitignore
+```
+
+## Estructura Actual
+
+```
+PVD/
+├── .gitignore
+├── AGENTS.md
+└── docs/
+    ├── product/        # vision, requirements, scope, user-stories
+    ├── architecture/   # overview, backend, frontend, offline-first, sync, security
+    ├── database/       # schema, relationships
+    ├── api/            # overview
+    ├── project/        # roadmap, backlog, decisions
+    ├── qa/             # test-plan
+    └── decisions/      # ADR-001
 ```
 
 ## Comandos (cuando exista código)
