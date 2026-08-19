@@ -17,7 +17,7 @@ export class OpfsDatabase implements LocalDatabase {
     const sqlPromise = import('sql.js')
     const SQL = await sqlPromise
     const sql = await SQL.default({
-      locateFile: (file: string) => `https://sql.js.org/dist/${file}`,
+      locateFile: (file: string) => `/wasm/${file}`,
     })
 
     const root = await navigator.storage.getDirectory()
@@ -32,8 +32,15 @@ export class OpfsDatabase implements LocalDatabase {
 
     db.run('PRAGMA foreign_keys = ON')
 
-    const versionResult = db.exec('SELECT version FROM schema_version ORDER BY version DESC LIMIT 1')
-    const currentVersion = versionResult.length > 0 ? (versionResult[0].values[0][0] as number) : 0
+    let currentVersion = 0
+    try {
+      const versionResult = db.exec('SELECT version FROM schema_version ORDER BY version DESC LIMIT 1')
+      if (versionResult.length > 0 && versionResult[0].values.length > 0) {
+        currentVersion = versionResult[0].values[0][0] as number
+      }
+    } catch {
+      currentVersion = 0
+    }
 
     if (currentVersion === 0) {
       db.run(CREATE_TABLES_SQL)
