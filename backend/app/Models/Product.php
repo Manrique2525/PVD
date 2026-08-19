@@ -53,12 +53,19 @@ class Product extends Model
     public static function generateSku(): string
     {
         return DB::transaction(function () {
-            $lastProduct = static::lockForUpdate()
-                ->orderByRaw("CAST(sku AS UNSIGNED) DESC")
-                ->first();
+            $driver = DB::getDriverName();
 
-            if ($lastProduct && is_numeric($lastProduct->sku)) {
-                $nextNumber = (int) $lastProduct->sku + 1;
+            if ($driver === 'pgsql') {
+                // PostgreSQL: advisory lock prevents concurrent SKU generation
+                // even on empty tables where lockForUpdate would fail
+                DB::select('SELECT pg_advisory_xact_lock(1)');
+            }
+            // SQLite serializes all writes by default, no extra lock needed
+
+            $lastSku = static::max('sku');
+
+            if ($lastSku && is_numeric($lastSku)) {
+                $nextNumber = (int) $lastSku + 1;
             } else {
                 $nextNumber = 1;
             }

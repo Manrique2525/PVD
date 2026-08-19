@@ -22,7 +22,7 @@ return new class extends Migration
         });
 
         // Partial unique index: one primary barcode per product
-        DB::statement('CREATE UNIQUE INDEX idx_barcodes_primary_per_product ON product_barcodes (product_id) WHERE is_primary = 1');
+        DB::statement('CREATE UNIQUE INDEX idx_barcodes_primary_per_product ON product_barcodes (product_id) WHERE is_primary = true');
     }
 
     public function down(): void
