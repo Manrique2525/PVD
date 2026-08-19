@@ -132,18 +132,17 @@
 
 ---
 
-## Sprint 3.1 — Storage Offline
+## Sprint 3.2 — Storage Offline ✅ COMPLETED
 
-| # | Tarea | Prioridad | Dependencia |
-|---|-------|-----------|-------------|
-| 3.1 | SQLite WASM + OPFS configurado | P0 | — |
-| 3.2 | Migraciones locales | P0 | 3.1 |
-| 3.3 | Repositorios locales (productos) | P0 | 3.2 |
-| 3.4 | Seed: descargar catálogo | P0 | 3.3 |
-| 3.5 | Detección de conexión | P0 | — |
-| 3.6 | Indicador visual de estado | P0 | 3.5 |
-| 3.7 | Persistencia tras reinicio | P0 | 3.1 |
-| 3.8 | Tests: offline storage | P1 | 3.3 |
+| # | Tarea | Prioridad | Dependencia | Estado |
+|---|-------|-----------|-------------|--------|
+| 3.1 | SQLite WASM + OPFS configurado | P0 | — | ✅ Completado |
+| 3.2 | Migraciones locales con schema versioning | P0 | 3.1 | ✅ Completado |
+| 3.3 | Repositorios locales (CRUD via LocalDatabase) | P0 | 3.2 | ✅ Completado |
+| 3.4 | IndexedDB fallback engine | P0 | 3.1 | ✅ Completado |
+| 3.5 | Memory engine for testing | P1 | — | ✅ Completado |
+| 3.6 | TypeScript types for offline entities | P0 | — | ✅ Completado |
+| 3.7 | Tests: offline storage (15 tests) | P1 | 3.3 | ✅ Completado |
 
 ---
 

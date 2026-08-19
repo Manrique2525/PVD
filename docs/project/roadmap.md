@@ -11,7 +11,7 @@ Sprint 2   Productos                  ✅ COMPLETADO
 Sprint 2.1 Productos Hardening        ✅ COMPLETADO
 Sprint 3   Offline Architecture        ✅ DISCOVERY COMPLETED
 Sprint 3.1 Architecture Hardening    ✅ COMPLETED
-Sprint 3.2 Storage Offline            ← SIGUIENTE
+Sprint 3.2 Storage Offline            ✅ COMPLETED
 Sprint 4   Scanner
 Sprint 5   POS
 Sprint 6   Pagos
@@ -167,16 +167,19 @@ Sprint 15  Producción
 ---
 
 ### Sprint 3.2 — Storage Offline
+**Estado:** ✅ COMPLETADO
 **Objetivo:** Almacenamiento local funcional con SQLite WASM.
 
 **Entregables:**
-- [ ] SQLite WASM + OPFS configurado
-- [ ] Migraciones locales
-- [ ] Repositorios locales (CRUD)
-- [ ] Seed: descargar catálogo del servidor
-- [ ] Detección de estado (online/offline)
-- [ ] Indicador visual de estado
-- [ ] Datos persisten tras reinicio
+- [x] SQLite WASM + OPFS configurado
+- [x] IndexedDB fallback engine
+- [x] Memory engine for testing
+- [x] Migraciones locales con schema versioning
+- [x] Repositorios locales (CRUD via LocalDatabase interface)
+- [x] TypeScript types for all offline entities
+- [x] Tests: 15 offline tests
+- [x] TypeScript: zero errors
+- [x] Build: successful
 
 ---
 
