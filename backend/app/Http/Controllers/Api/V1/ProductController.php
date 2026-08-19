@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Product\AddBarcodeRequest;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Services\ProductLookupService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,21 +56,37 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request): JsonResponse
     {
-        $product = DB::transaction(function () use ($request) {
-            $product = Product::create($request->validated());
+        try {
+            $product = DB::transaction(function () use ($request) {
+                $product = Product::create($request->validated());
 
-            if ($request->has('barcodes')) {
-                foreach ($request->input('barcodes', []) as $index => $barcodeData) {
-                    $product->barcodes()->create([
-                        'code' => $barcodeData['code'],
-                        'type' => $barcodeData['type'] ?? 'UNKNOWN',
-                        'is_primary' => $index === 0 ? true : ($barcodeData['is_primary'] ?? false),
-                    ]);
+                if ($request->has('barcodes')) {
+                    foreach ($request->input('barcodes', []) as $index => $barcodeData) {
+                        $product->barcodes()->create([
+                            'code' => $barcodeData['code'],
+                            'type' => $barcodeData['type'] ?? 'UNKNOWN',
+                            'is_primary' => $index === 0 ? true : ($barcodeData['is_primary'] ?? false),
+                        ]);
+                    }
                 }
-            }
 
-            return $product->load(['category', 'brand', 'unit', 'barcodes']);
-        });
+                return $product->load(['category', 'brand', 'unit', 'barcodes']);
+            });
+        } catch (QueryException $e) {
+            if ($this->isBarcodeUniqueViolation($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El código de barras ya está registrado en otro producto.',
+                ], 422);
+            }
+            if ($this->isPrimaryBarcodeViolation($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ya existe un código de barras principal para este producto.',
+                ], 422);
+            }
+            throw $e;
+        }
 
         return response()->json([
             'success' => true,
@@ -129,19 +147,29 @@ class ProductController extends Controller
         ]);
     }
 
-    public function addBarcode(Request $request, Product $product): JsonResponse
+    public function addBarcode(AddBarcodeRequest $request, Product $product): JsonResponse
     {
-        $request->validate([
-            'code' => 'required|string|max:50',
-            'type' => 'nullable|string|in:EAN-13,EAN-8,UPC-A,UPC-E,CODE-128,UNKNOWN',
-            'is_primary' => 'nullable|boolean',
-        ]);
-
-        $barcode = $product->barcodes()->create([
-            'code' => $request->input('code'),
-            'type' => $request->input('type', 'UNKNOWN'),
-            'is_primary' => $request->boolean('is_primary', false),
-        ]);
+        try {
+            $barcode = $product->barcodes()->create([
+                'code' => $request->validated('code'),
+                'type' => $request->validated('type', 'UNKNOWN'),
+                'is_primary' => $request->boolean('is_primary', false),
+            ]);
+        } catch (QueryException $e) {
+            if ($this->isBarcodeUniqueViolation($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El código de barras ya está registrado en otro producto.',
+                ], 422);
+            }
+            if ($this->isPrimaryBarcodeViolation($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ya existe un código de barras principal para este producto.',
+                ], 422);
+            }
+            throw $e;
+        }
 
         return response()->json([
             'success' => true,
@@ -157,6 +185,13 @@ class ProductController extends Controller
 
     public function removeBarcode(Product $product, ProductBarcode $barcode): JsonResponse
     {
+        if (!auth()->user()->isAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No autorizado.',
+            ], 403);
+        }
+
         if ($barcode->product_id !== $product->id) {
             return response()->json([
                 'success' => false,
@@ -170,5 +205,19 @@ class ProductController extends Controller
             'success' => true,
             'message' => 'Código de barras eliminado exitosamente.',
         ]);
+    }
+
+    private function isBarcodeUniqueViolation(QueryException $e): bool
+    {
+        $message = $e->getMessage();
+        return str_contains($message, 'product_barcodes_code_unique')
+            || str_contains($message, 'UNIQUE constraint failed: product_barcodes.code');
+    }
+
+    private function isPrimaryBarcodeViolation(QueryException $e): bool
+    {
+        $message = $e->getMessage();
+        return str_contains($message, 'idx_barcodes_primary_per_product')
+            || str_contains($message, 'UNIQUE constraint failed: product_barcodes.product_id');
     }
 }
