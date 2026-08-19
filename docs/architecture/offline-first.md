@@ -83,7 +83,57 @@ SQLite es un **snapshot operativo** del catálogo y un **registro transaccional*
 **Solo online:**
 - purchases, reports, user management, settings admin
 
-## 4. Matriz de Capacidades
+## 4. Pagos Offline (DEC-OFF-001)
+
+### Regla
+
+**Solo efectivo offline.** Tarjeta y transferencia bloqueadas offline.
+
+### Rationale
+
+Tarjeta y transferencia requieren confirmación de proveedor de pagos en tiempo real. Sin Internet, no hay confirmación. Permitir pagos sin confirmación crearía riesgo de fraude y pérdida financiera.
+
+### Implementación UI
+
+```
+Offline:
+  [💵 Efectivo]     ← habilitado
+  [💳 Tarjeta]      ← deshabilitado (gris), tooltip: "Solo con Internet"
+  [📱 Transferencia] ← deshabilitado (gris), tooltip: "Solo con Internet"
+
+Online:
+  [💵 Efectivo]     ← habilitado
+  [💳 Tarjeta]      ← habilitado
+  [📱 Transferencia] ← habilitado
+```
+
+### Validación Server-Side
+
+```php
+// Sync push validation
+if ($operation->payment_method !== 'cash' && $this->isOfflineSync($operation)) {
+    return response()->json([
+        'status' => 'conflict',
+        'reason' => 'payment_method_not_allowed_offline',
+    ], 409);
+}
+```
+
+### Flujo
+
+```
+Offline → Cobrar → Solo efectivo disponible
+  ↓
+Monto recibido → Calcular cambio
+  ↓
+Confirmar → Venta guardada localmente
+  ↓
+Sync push → Servidor valida (cash only offline)
+  ↓
+Servidor acepta → SYNCED
+```
+
+## 5. Matriz de Capacidades
 
 | Funcionalidad | Online | Offline | Requiere Sync | Notas |
 |---------------|--------|---------|---------------|-------|
@@ -106,7 +156,7 @@ SQLite es un **snapshot operativo** del catálogo y un **registro transaccional*
 | Caja (apertura) | ✅ | ✅ | Push | Puede abrir offline |
 | Caja (cierre) | ✅ | ⚠️ Recomendado online | Push | Calcular con sync |
 
-### Por Rol
+### Por Rol (DEC-OFF-005)
 
 **Cajero offline:**
 - ✅ Consultar productos
@@ -115,20 +165,28 @@ SQLite es un **snapshot operativo** del catálogo y un **registro transaccional*
 - ✅ Vender (CRÍTICO)
 - ✅ Abrir caja
 - ⚠️ Cerrar caja (funciona pero sync recomendado)
+- ✅ Consultar ventas locales
+- ✅ Consultar estado de sync
 
-**Administrador offline:**
-- Todo lo del cajero
-- ⚠️ Crear/editar productos (push pendiente)
-- ❌ Ajustes de inventario
-- ❌ Compras
-- ❌ Reportes avanzados
-- ❌ Gestión de usuarios
+**Administrador:**
+- Opera **online solamente**
+- Crear/editar productos
+- Modificar precios
+- Gestionar categorías y marcas
+- Ajustes de inventario
+- Compras
+- Gestión de usuarios
+- Reportes globales
 
-## 5. Login Offline
+**Rationale:** Simplifica MVP. Las operaciones administrativas requieren datos frescos del servidor. No sobrearquitecturar.
 
-### Estrategia: Sesión Persistente con Token
+## 7. Login Offline (DEC-OFF-002)
 
-**Opción elegida: B) Login offline después de sesión previa.**
+### Estrategia: Sesión Persistente con Token + Validación Periódica
+
+**NO se guarda password.**
+**Se guarda el token de Sanctum en localStorage.**
+**Sesión offline válida hasta 7 días.**
 
 #### Flujo Online (primera vez)
 
@@ -168,6 +226,10 @@ SQLite es un **snapshot operativo** del catálogo y un **registro transaccional*
 | Device binding | device_id generado una vez, guardado. No sensible |
 | Session limit | 7 días máximo offline sin validación |
 | Multi-device | Permitido — cada dispositivo tiene su propio device_id |
+| Clock manipulation | session_granted_at se compara con timestamp del servidor al sync |
+| Admin disabling | Si admin desactiva usuario → 401 en health check → cerrar sesión |
+| Password change | Si usuario cambia password → token se invalida → cerrar sesión |
+| Device loss | Ventas no sync se pierden. Admin puede ver device_id en auditoría |
 
 #### States de Sesión
 
@@ -602,12 +664,47 @@ interface OfflinePayment {
 └─────────────────────────┘
 ```
 
-## 11. Stock Offline
+## 11. Stock Offline (DEC-OFF-004)
 
 ### Estrategia: Stock como Snapshot con Movimientos
 
 **El campo `stock` en products es un SNAPSHOT.**
 **Los `inventory_movements` son el LEDGER (historial completo).**
+
+### Un Solo Dispositivo POS
+
+**MVP: UN solo dispositivo POS.**
+
+Esto reduce el riesgo de conflicto de stock a casi cero:
+- Solo hay un punto de venta
+- El admin modifica stock esporádicamente (compras, ajustes)
+- La ventana de conflicto es muy pequeña
+
+**Escenario de conflicto (raro):**
+```
+Server stock = 5
+Admin hace ajuste: stock = 3 (offline o online)
+POS offline: vende 2 (stock local parecía 5, ahora 3)
+Sync push: servidor tiene stock = 3, venta pide 2
+Servidor verifica: 3 >= 2 → OK
+Servidor procesa: stock = 3 - 2 = 1
+```
+
+**Escenario de conflicto (muy raro):**
+```
+Server stock = 5
+POS offline: vende 3 (stock local = 7 → 4)
+Mientras offline: admin ajusta stock = 1 (otro movimiento)
+Server stock = 1
+Sync push: venta pide 3
+Servidor: 1 < 3 → CONFLICT
+```
+
+**Resolución:**
+- Venta local se conserva (no se borra)
+- sync_status = 'conflict'
+- Admin notificado
+- Admin decide: ajustar stock o cancelar venta
 
 ### Flujo de Stock Offline
 
@@ -620,19 +717,16 @@ Venta offline de 3:
   2. UPDATE products SET stock = stock - 3 → stock = 7
   3. Stock local = 7
 
-Otro dispositivo vende online de 4:
-  Servidor: stock = 10 - 4 = 6
-
 Cuando sincronice la venta offline:
   Servidor recibe: venta con quantity=3
   Servidor verifica: ¿stock suficiente?
-    stock_actual = 6, necesita 3 → SÍ
+    stock_actual = 10, necesita 3 → SÍ
   Servidor procesa:
     - Crea venta
-    - stock = 6 - 3 = 3
+    - stock = 10 - 3 = 7
     - Confirma al cliente
 
-  Cliente actualiza: stock = 3
+  Cliente actualiza: stock = 7
 ```
 
 ### Manejo de Stock Insuficiente
@@ -667,8 +761,21 @@ Acción del cliente:
 3. **En conflicto de stock**, el servidor notifica pero NO borra la venta
 4. **La fuente de verdad** siempre es PostgreSQL después del sync
 5. **Un solo dispositivo POS** reduce significativamente los conflictos de stock
+6. **NUNCA perder una venta** — la venta siempre se conserva localmente
 
-## 12. Conflictos
+## 12. Conflictos (DEC-OFF-003)
+
+**Ver `docs/architecture/conflict-resolution.md` para la matriz completa por entidad.**
+
+### Resumen de Reglas
+
+| Tipo de Entidad | Estrategia |
+|----------------|-----------|
+| **Sales, SaleItems, Payments** | NEVER overwrite — inmutables post-creación |
+| **InventoryMovements, CashMovements** | NEVER overwrite — append-only |
+| **is_active, status, roles** | Server wins — seguridad tiene prioridad |
+| **name (unique constraints)** | Server wins — integridad referencial |
+| **description, min_stock, is_quick** | Last Write Wins — bajo riesgo |
 
 ### Tipos de Conflicto
 
@@ -676,41 +783,9 @@ Acción del cliente:
 |------|-----------|------------|----------------|
 | **Venta duplicada** | UUID idempotency | Servidor ignora segundo envío | Ninguna |
 | **Stock insuficiente** | Servidor verifica stock | Rechazar sync, marcar CONFLICT | Admin ajusta |
-| **Producto editado** | sync_version conflict | Última escritura gana | Ninguna |
-| **Precio modificado** | sync_version conflict | Precio de la venta se conserva | Ninguna |
-| **Producto desactivado** | is_active check | Venta se procesa (ya estaba activo al vender) | Ninguna |
-| **Barcode cambiado** | sync_version conflict | Última versión del barcode se aplica | Ninguna |
+| **Producto editado** | sync_version conflict | Ver matriz por campo | Ninguna |
 | **Categoría eliminada** | FK check | Rechazar, categoría tiene productos | Admin decide |
 | **Caja cerrada** | status check | Rechazar sync de venta a caja cerrada | Reasignar |
-
-### Matriz de Resolución
-
-```
-┌───────────────────────────────────────────────────────┐
-│              RESOLUCIÓN DE CONFLICTOS                  │
-├───────────────────────────────────────────────────────┤
-│                                                        │
-│  NIVEL 1: AUTOMÁTICO (sin intervención)               │
-│  ─────────────────────────────────────                 │
-│  • Venta duplicada → ignorar (idempotencia)           │
-│  • Producto actualizado → última versión gana         │
-│  • Precio modificado → precio de venta se conserva    │
-│  • Barcode cambiado → usar最新 versión                │
-│                                                        │
-│  NIVEL 2: NOTIFICACIÓN (admin revisa)                 │
-│  ─────────────────────────────────────                 │
-│  • Stock insuficiente → venta preserved, notificar    │
-│  • Caja cerrada → reasignar o rechazar               │
-│  • Categoría eliminada → admin decide                 │
-│                                                        │
-│  NIVEL 3: BLOQUEO (requiere intervención)             │
-│  ─────────────────────────────────────                 │
-│  • Token revocado → cerrar sesión                     │
-│  • Datos corruptos → full resync                      │
-│  • Schema incompatible → migración forzada            │
-│                                                        │
-└───────────────────────────────────────────────────────┘
-```
 
 ### Para una Pequeña Abarrotera
 

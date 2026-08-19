@@ -1,6 +1,6 @@
-# ADR-005: Autenticación Offline — Sesión Persistente
+# ADR-005: Autenticación Offline — Sesión Persistente con Validación Periódica
 
-## Estado: Aceptado
+## Estado: Aceptado (actualizado Sprint 3 Hardening)
 
 ## Contexto
 
@@ -50,7 +50,7 @@ El POS debe permitir login y operación sin Internet. El cajero abre la app y de
 
 ## Decisión
 
-**Login Offline con Token Persistente.**
+**Login Offline con Token Persistente + Validación Periódica.**
 
 ### Estrategia
 
@@ -59,7 +59,30 @@ El POS debe permitir login y operación sin Internet. El cajero abre la app y de
 3. Token validado con cada request online
 4. Offline: se permite acceso con token existente
 5. Límite: 7 días sin validación → sesión expirada
-6. Logout: eliminar token, notificar servidor
+6. Health check cada 30 segundos online
+7. Logout: eliminar token, notificar servidor
+
+### Datos Guardados
+
+```typescript
+{
+  auth_token: "1|abc...",           // Sanctum token
+  auth_user: {                      // Metadata del usuario
+    id: 1,
+    name: "María",
+    email: "maria@progateway.mx",
+    role: "cashier"
+  },
+  device_id: "uuid-device-001",    // Identificador del dispositivo
+  session_granted_at: "2025-01-15T10:30:00Z"
+}
+```
+
+### Datos NUNCA Guardados
+
+- ❌ Password (nunca en texto plano ni hash)
+- ❌ API keys del servidor
+- ❌ Tokens de otros usuarios
 
 ### Seguridad
 
@@ -67,9 +90,13 @@ El POS debe permitir login y operación sin Internet. El cajero abre la app y de
 |----------|-----------|
 | Password storage | **NUNCA** en localStorage |
 | Token expiry | 7 días máximo offline |
-| Token revocation | Health check detecta 401 |
+| Token revocation | Health check detecta 401 → cerrar sesión |
 | Device binding | device_id generado por app |
-| Multi-device | Permitido |
+| Clock manipulation | session_granted_at se compara con timestamp del servidor |
+| Admin disabling | Si admin desactiva usuario → 401 → cerrar sesión |
+| Password change | Si usuario cambia password → token invalidado → cerrar sesión |
+| Device loss | Ventas no sync se pierden. Admin ve device_id en auditoría |
+| Multi-device | Permitido — cada dispositivo tiene su propio device_id |
 
 ### States de Sesión
 
@@ -91,6 +118,23 @@ TOKEN_REVOKED:
   → Cerrar sesión inmediatamente
 ```
 
+### Eliminar Sesión
+
+```
+Logout normal:
+  1. POST /api/v1/auth/logout (si online)
+  2. Eliminar auth_token
+  3. Eliminar auth_user
+  4. Mantener catálogo (read-only)
+  5. Mantener sync_queue (pendiente)
+
+Logout forzado (token revocado):
+  1. Eliminar auth_token
+  2. Eliminar auth_user
+  3. Mantener catálogo (read-only)
+  4. Mantener sync_queue (re-login la procesará)
+```
+
 ## Consecuencias
 
 ### Positivas
@@ -98,6 +142,7 @@ TOKEN_REVOKED:
 - No se guardan passwords
 - Token se puede revocar
 - Simple de implementar
+- Health check detecta problemas rápidamente
 
 ### Negativas
 - Token offline tiene vida limitada (7 días)
@@ -111,9 +156,10 @@ TOKEN_REVOKED:
 
 ### Mitigaciones
 - 7 días es ventana razonable para POS
+- Health check cada 30 segundos online
 - Logout limpiando token
 - device_id para auditoría
-- Health check frecuente (cada 30s online)
+- 401 detectado → cerrar sesión inmediatamente
 
 ## Referencias
 

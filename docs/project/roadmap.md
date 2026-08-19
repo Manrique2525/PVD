@@ -9,8 +9,9 @@ Sprint 1.1 Architecture Review        ✅ COMPLETADO
 Sprint 1.2 Foundation Hardening       ✅ COMPLETADO
 Sprint 2   Productos                  ✅ COMPLETADO
 Sprint 2.1 Productos Hardening        ✅ COMPLETADO
-Sprint 3   Offline Architecture        ✅ DISCOVERY COMPLETADO
-Sprint 3.1 Storage Offline            ← SIGUIENTE
+Sprint 3   Offline Architecture        ✅ DISCOVERY COMPLETED
+Sprint 3.1 Architecture Hardening    ✅ COMPLETED
+Sprint 3.2 Storage Offline            ← SIGUIENTE
 Sprint 4   Scanner
 Sprint 5   POS
 Sprint 6   Pagos
@@ -142,7 +143,30 @@ Sprint 15  Producción
 
 ---
 
-### Sprint 3.1 — Storage Offline
+### Sprint 3.1 — Architecture Hardening
+**Estado:** ✅ COMPLETADO
+**Objetivo:** Cerrar decisiones pendientes y actualizar documentación antes de implementación.
+
+**Entregables:**
+- [x] DEC-OFF-001: Pagos offline cerrados (solo efectivo)
+- [x] DEC-OFF-002: Autenticación offline cerrada (token + 7 días)
+- [x] DEC-OFF-003: Conflict resolution por entidad (NO LWW global)
+- [x] DEC-OFF-004: Inventory conflict cerrado (un solo POS)
+- [x] DEC-OFF-005: Admin offline scope cerrado (admin online only)
+- [x] DEC-OFF-006: Inventory ledger confirmado (append-only)
+- [x] Design system documentado
+- [x] POS UX (14 pantallas)
+- [x] Responsive strategy (desktop + mobile)
+- [x] Scanner UX (8 flujos)
+- [x] Offline indicator states
+- [x] Keyboard shortcuts documentados
+- [x] Test plan conceptual (15 escenarios)
+- [x] ADR-005 actualizado
+- [x] Open decisions revisadas
+
+---
+
+### Sprint 3.2 — Storage Offline
 **Objetivo:** Almacenamiento local funcional con SQLite WASM.
 
 **Entregables:**

@@ -1,296 +1,265 @@
 # Resolución de Conflictos — PRO GATEWAY POS
 
-## 1. Visión General
+## 1. Principio
 
-Conflictos ocurren cuando datos se modifican en el dispositivo offline Y en el servidor simultáneamente. Para una pequeña abarrotera con un solo dispositivo POS, los conflictos son raros pero deben manejarse.
+**NO se usa "Last Write Wins" globalmente.**
 
-## 2. Tipos de Conflicto
+Cada entidad tiene su propia estrategia de resolución basada en su naturaleza y riesgo.
 
-### Venta Duplicada
+## 2. Matriz de Resolución por Entidad
 
-```
-Situación:
-  - Venta UUID "abc-123" enviada dos veces
-  - Timeout en la primera, cliente reenvía
+### Productos
 
-Detección:
-  - Servidor verifica: ¿ya existe sync_operation con local_id = "abc-123"?
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `name` | sync_version | Last Write Wins | Campo descriptivo, bajo riesgo |
+| `description` | sync_version | Last Write Wins | Campo descriptivo |
+| `sale_price` | sync_version | Last Write Wins | Admin actualiza, cajero no offline |
+| `purchase_price` | sync_version | Last Write Wins | Admin actualiza, cajero no offline |
+| `min_stock` | sync_version | Last Write Wins | Admin configura |
+| `is_active` | sync_version | Server wins | Desactivar tiene prioridad (seguridad) |
+| `is_quick` | sync_version | Last Write Wins | Configuración local |
+| `category_id` | sync_version | Server wins | Categoría puede ser eliminada |
+| `brand_id` | sync_version | Server wins | Marca puede ser eliminada |
+| `image_path` | sync_version | Server wins | Imagen manage server-side |
 
-Resolución:
-  - AUTOMÁTICA: ignorar segundo envío
-  - Retornar: "already processed"
-  - SIN intervención humana
+### Categorías
 
-Resultado: La venta existe exactamente una vez en el servidor.
-```
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `name` | sync_version | Server wins | Nombre único requerido |
+| `description` | sync_version | Last Write Wins | Descriptivo |
+| `is_active` | sync_version | Server wins | Seguridad: desactivar tiene prioridad |
 
-### Stock Insuficiente
+### Marcas
 
-```
-Situación:
-  - Servidor: stock = 2
-  - Dispositivo offline: vende 5 (stock local parecía 7)
-  - Cuando sincroniza: servidor tiene solo 2
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `name` | sync_version | Server wins | Nombre único requerido |
+| `is_active` | sync_version | Server wins | Seguridad |
 
-Detección:
-  - Servidor verifica: ¿stock suficiente para la venta?
-  - stock_actual < quantity_requested → CONFLICT
+### Unidades
 
-Resolución:
-  - REQUIERE INTERVENCIÓN
-  - Venta local se CONSERVA (no se borra)
-  - sync_status = 'conflict'
-  - Admin decide:
-    a. Ajustar stock en servidor
-    b. Cancelar venta
-    c. Dividir en dos ventas
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| Solo lectura | N/A | Server siempre | Unidades NO se editan offline |
 
-Notificación:
-  - Toast: "⚠️ Conflicto de stock — venta pendiente de resolución"
-  - Badge: "1 venta con conflicto"
-```
+### Product Barcodes
 
-### Producto Editado Simultáneamente
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `code` | sync_version | Server wins | Unique constraint global |
+| `type` | sync_version | Server wins | Server authority |
+| `is_active` | sync_version | Server wins | Server authority |
 
-```
-Situación:
-  - Admin edita precio de Coca-Cola online: $18 → $20
-  - Cajero offline vendió a $18
-  - Cuando sincroniza: servidor ya tiene $20
+### Sales
 
-Detección:
-  - sync_version del producto diffiere
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| **TODOS los campos** | UUID idempotency | **NEVER overwrite** | **Venta es inmutable post-creación** |
+| `status` (cancelación) | Server check | Server validates | Cancelación requiere server |
+| `cancellation_reason` | Server check | Server only | Solo admin puede cancelar |
 
-Resolución:
-  - AUTOMÁTICA: última escritura gana
-  - El precio de la venta se CONSERVA ($18)
-  - El precio del producto en el servidor se actualiza ($20)
-  - La venta no se modifica (precio histórico)
+**Regla crítica:** Una vez creada, una venta NUNCA se modifica. Solo se cancela (con motivo) vía server.
 
-Resultado: Venta a $18, producto ahora vale $20.
-```
+### Sale Items
 
-### Precio Modificado
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| **TODOS los campos** | UUID idempotency | **NEVER overwrite** | **Item es inmutable post-creación** |
 
-```
-Situación:
-  - Cajero offline cambia precio de producto
-  - Admin online cambia precio del mismo producto
+### Payments
 
-Detección:
-  - sync_version conflict
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| **TODOS los campos** | UUID idempotency | **NEVER overwrite** | **Pago es inmutable post-creación** |
 
-Resolución:
-  - ÚLTIMA ESCRITURA GANA para el producto
-  - La venta conserva su precio histórico
-  - El producto toma el último precio
+### Inventory Movements
 
-Resultado: Producto actualizado, ventas históricas intactas.
-```
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| **TODOS los campos** | UUID idempotency | **NEVER overwrite** | **Append-only ledger** |
 
-### Producto Desactivado
+**Regla crítica:** Los movimientos de inventario son append-only. NUNCA se modifican ni eliminan.
 
-```
-Situación:
-  - Admin desactiva producto online
-  - Cajero offline lo vendió antes de la desactivación
+### Cash Sessions
 
-Detección:
-  - is_active = 0 en servidor, venta lo incluye
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `opening_amount` | sync_version | Server wins | Monto validado server |
+| `closing_amount` | sync_version | Server wins | Cierre validado server |
+| `status` | sync_status | Server wins | Estado controlado server |
 
-Resolución:
-  - AUTOMÁTICA: venta se procesa normalmente
-  - El producto estaba activo cuando se vendió
-  - La venta es válida
+### Cash Movements
 
-Resultado: Venta procesada, producto desactivado para futuras ventas.
-```
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `amount` | UUID idempotency | **NEVER overwrite** | Movimiento es append-only |
+| `type` | UUID idempotency | **NEVER overwrite** | Tipo inmutable |
 
-### Barcode Cambiado
+### Settings
 
-```
-Situación:
-  - Admin cambia barcode principal online
-  - Dispositivo offline tiene barcode antiguo
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `value` | sync_version | Server wins | Configuración server-authoritative |
 
-Detección:
-  - sync_version del barcode diffiere
+### Users
 
-Resolución:
-  - ÚLTIMA VERSIÓN GANA
-  - El barcode del servidor reemplaza al local
-  - Si la venta usó el barcode antiguo: se conserva
+| Campo | Detección | Resolución | Rationale |
+|-------|-----------|------------|-----------|
+| `role` | sync_version | Server wins | Seguridad: roles server-side |
+| `is_active` | sync_version | Server wins | Desactivar tiene prioridad |
+| `password` | N/A | Server only | NUNCA offline |
 
-Resultado: Barcode actualizado en catálogo local.
-```
+## 3. Reglas Generales
 
-### Categoría Eliminada
+### Inmutabilidad
 
-```
-Situación:
-  - Admin elimina categoría online
-  - Dispositivo offline tiene productos en esa categoría
+Las siguientes entidades son **inmutables** después de creadas:
+- **Sales** — nunca se modifica, solo cancela vía server
+- **Sale Items** — nunca se modifica
+- **Payments** — nunca se modifica
+- **Inventory Movements** — append-only
+- **Cash Movements** — append-only
 
-Detección:
-  - FK check falla al sync
+### Server Authority
 
-Resolución:
-  - REQUIERE INTERVENCIÓN
-  - Los productos mantienen la categoría local
-  - Admin debe reasignar categoría antes de sync
+Los siguientes campos siempre ceden al servidor:
+- `is_active` — desactivar tiene prioridad sobre activar
+- `status` — estado controlado server-side
+- Unique constraints — nombre, SKU, código de barras
+- Roles y permisos — siempre server-side
 
-Notificación:
-  - "Categoría eliminada tiene productos asociados"
-```
+### Last Write Wins (limitado)
 
-### Caja Cerrada
+Solo se aplica LWW en campos **descriptivos de bajo riesgo**:
+- `product.name`, `product.description`
+- `category.description`
+- `brand.description`
+- `product.is_quick`
+- `product.min_stock`
 
-```
-Situación:
-  - Cajero cierra caja online
-  - Dispositivo offline intenta agregar venta a esa caja
+### Append-Only
 
-Detección:
-  - cash_session.status = 'closed' en servidor
+Las siguientes entidades son append-only:
+- Inventory movements — se crean, nunca se modifican
+- Cash movements — se crean, nunca se modifican
+- Audit logs — append-only
+- Sync operations — append-only
 
-Resolución:
-  - REQUIERE INTERVENCIÓN
-  - Venta se mantiene local
-  - Admin reasigna a nueva sesión o crea nueva
-
-Notificación:
-  - "Sesión de caja cerrada — venta pendiente"
-```
-
-## 3. Matriz de Resolución
-
-| Conflicto | Detección | Resolución | Intervención |
-|-----------|-----------|------------|--------------|
-| Venta duplicada | UUID idempotency | Ignorar duplicado | Ninguna |
-| Stock insuficiente | Stock check | Rechazar, notificar | Admin |
-| Producto editado | sync_version | Última escritura gana | Ninguna |
-| Precio modificado | sync_version | Producto gana, venta conserva precio | Ninguna |
-| Producto desactivado | is_active check | Venta se procesa | Ninguna |
-| Barcode cambiado | sync_version | Última versión gana | Ninguna |
-| Categoría eliminada | FK check | Rechazar, notificar | Admin |
-| Caja cerrada | status check | Rechazar, notificar | Admin |
-
-## 4. Niveles de Resolución
-
-### Nivel 1: Automático (sin intervención)
-
-- Venta duplicada → ignorar
-- Producto actualizado → última versión gana
-- Precio modificado → producto gana, venta conserva precio
-- Barcode cambiado → usar最新 versión
-- Producto desactivado → venta se procesa
-
-### Nivel 2: Notificación (admin revisa)
-
-- Stock insuficiente → venta preserved, notificar
-- Caja cerrada → reasignar o rechazar
-- Categoría eliminada → admin decide
-
-### Nivel 3: Bloqueo (requiere intervención)
-
-- Token revocado → cerrar sesión
-- Datos corruptos → full resync
-- Schema incompatible → migración forzada
-
-## 5. UI de Conflictos
-
-### Indicador en la App
+## 4. Flujo de Resolución
 
 ```
-┌───────────────────────────────────────────┐
-│  HEADER                                   │
-│                                           │
-│  [🟢 ONLINE]  [⚠️ 1 conflicto]          │
-│                                           │
-└───────────────────────────────────────────┘
+Operación push al servidor
+  │
+  ├─ ¿Es entidad inmutable? (sale, sale_item, payment, movement)
+  │   ├─ SÍ: ¿Ya existe? (UUID check)
+  │   │   ├─ SÍ: Retornar "already processed" (idempotencia)
+  │   │   └─ NO: Procesar, crear, retornar "synced"
+  │   └─ NO: continuar
+  │
+  ├─ ¿Es campo server-authority? (is_active, status, role)
+  │   ├─ SÍ: Servidor aplica su valor
+  │   │   Retornar "synced" + "server_overwrite"
+  │   └─ NO: continuar
+  │
+  ├─ ¿Es campo LWW? (name, description, min_stock)
+  │   ├─ SÍ: Última escritura gana
+  │   │   Retornar "synced"
+  │   └─ NO: continuar
+  │
+  ├─ ¿Hay conflicto de unique constraint?
+  │   ├─ SÍ: Retornar "conflict" + detalle
+  │   └─ NO: Procesar normalmente
+  │
+  └─ ¿Hay conflicto de stock?
+      ├─ SÍ: Retornar "conflict" + "insufficient_stock"
+      └─ NO: Procesar, actualizar stock
 ```
 
-### Lista de Conflictos
+## 5. Detección de Conflictos
 
-```
-┌───────────────────────────────────────────┐
-│  CONFLICTOS PENDIENTES                    │
-├───────────────────────────────────────────┤
-│                                           │
-│  ⚠️ Stock insuficiente                   │
-│  Venta #abc-123                           │
-│  Coca-Cola x5 (stock disponible: 2)      │
-│  [Reasignar] [Cancelar venta]            │
-│                                           │
-│  ⚠️ Caja cerrada                         │
-│  Venta #def-456                           │
-│  Sesión #7 cerrada                        │
-│  [Reasignar sesión]                       │
-│                                           │
-└───────────────────────────────────────────┘
+### Por sync_version
+
+```sql
+-- Servidor verifica
+SELECT sync_version FROM products WHERE id = ?;
+-- Si client_version < server_version: conflicto potencial
 ```
 
-## 6. Para una Pequeña Abarrotera
+### Por UUID (idempotency)
 
-### Probabilidad de Conflicto
-
-| Conflicto | Probabilidad | Razón |
-|-----------|-------------|-------|
-| Venta duplicada | Media | Timeouts de red comunes |
-| Stock insuficiente | Baja | Un solo dispositivo POS |
-| Producto editado | Baja | Catálogo cambia poco |
-| Precio modificado | Baja | Pocos cambios de precio |
-| Producto desactivado | Muy baja | Raro que se desactive algo |
-| Barcode cambiado | Muy baja | Casi nunca cambia |
-| Categoría eliminada | Muy baja | Casi nunca se elimina |
-| Caja cerrada | Baja | Un cajero por turno |
-
-### Estrategia Recomendada
-
-1. **Un solo dispositivo POS** — reduce conflictos de stock a casi cero
-2. **Sync frecuente** — cada 5 minutos reduce la ventana de conflicto
-3. **Ventas siempre online si es posible** — offline es fallback
-4. **Efectivo solo offline** — tarjeta requiere Internet
-5. **Admin puede resolver conflictos** al inicio del turno
-
-### Flujo Diario Típico
-
-```
-08:00 - Cajero abre POS
-        → Login online
-        → Initial/incremental sync
-        → Catálogo actualizado
-
-08:05 - Internet se cae
-        → Cajero sigue vendiendo
-        → Ventas offline
-
-10:30 - Internet regresa
-        → Sync automática
-        → Ventas enviadas al servidor
-        → Sin conflictos (un solo dispositivo)
-
-11:00 - Todo sincronizado
-        → Reportes disponibles
-        → Inventario actualizado
+```sql
+-- Servidor verifica
+SELECT id FROM sync_operations WHERE local_id = ?;
+-- Si existe: ya procesado, retornar resultado缓存ado
 ```
 
-## 7. Prevención
+### Por Constraint
 
-### Reglas que Previenen Conflictos
+```sql
+-- Servidor detecta
+-- UNIQUE constraint violation en name, sku, code
+-- Retorna: "conflict" + "unique_violation" + campo
+```
 
-1. **Un solo dispositivo POS** — elimina conflicto de stock
-2. **Sync cada 5 minutos** — reduce ventana de conflicto
-3. **Un solo turno por cajero** — reduce edit simultáneo
-4. **Efectivo offline, tarjeta online** — simplifica pagos
-5. **Producto desactivado = no vende** — previene venta de inactivo
+### Por Stock
 
-### Monitoreo
+```sql
+-- Servidor verifica
+SELECT stock FROM products WHERE id = ?;
+-- Si stock < requested_quantity: "insufficient_stock"
+```
+
+## 6. UI de Conflictos
+
+### Banner de Estado
 
 ```
-Dashboard del admin:
-  - Conflictos hoy: 0
-  - Último conflicto: hace 3 días
-  - Ventas pendientes de sync: 0
-  - Estado: 🟢 Todo sincronizado
+┌──────────────────────────────────────────────┐
+│ 🟢 En línea    Todo sincronizado              │
+│ 🟠 Sin conexión    3 ventas pendientes        │
+│ 🔄 Sincronizando    Enviando datos...         │
+│ 🔴 Error    1 venta con conflicto de stock    │
+└──────────────────────────────────────────────┘
 ```
+
+### Lista de Conflictos (solo si hay)
+
+```
+┌──────────────────────────────────────────────┐
+│ ⚠️ CONFLICTOS PENDIENTES                     │
+├──────────────────────────────────────────────┤
+│                                              │
+│ Stock insuficiente                           │
+│ Venta #abc-123 — Coca-Cola x5               │
+│ Stock disponible: 2                          │
+│ [Ajustar stock] [Cancelar venta]             │
+│                                              │
+└──────────────────────────────────────────────┘
+```
+
+## 7. Para una Pequeña Abarrotera
+
+### Por qué los conflictos son raros
+
+1. **Un solo dispositivo POS** — elimina conflicto de stock entre dispositivos
+2. **Pocos usuarios** (2-3) — baja probabilidad de edición simultánea
+3. **Sync cada 5 minutos** — reduce ventana de conflicto
+4. **Catálogo cambia poco** — admin actualiza precios/stock esporádicamente
+
+### Conflictos que SÍ pueden ocurrir
+
+| Conflicto | Probabilidad | Mitigación |
+|-----------|-------------|-----------|
+| Token expirado | Media | 7-day window, health check |
+| Stock insuficiente | Muy baja (1 dispositivo) | Notificación admin |
+| Unique constraint | Muy baja | Error claro al usuario |
+
+### Estrategia MVP
+
+1. **Un solo POS** — reduce 90% de conflictos
+2. **Efectivo offline** — sin gateway de pagos
+3. **Admin online** — crea/edita productos con Internet
+4. **Sync automática** — cada 5 minutos
+5. **Notificación clara** — usuario sabe si hay problemas
