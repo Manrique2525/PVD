@@ -8,6 +8,7 @@ Sprint 1   Foundation                  ✅ COMPLETADO
 Sprint 1.1 Architecture Review        ✅ COMPLETADO
 Sprint 1.2 Foundation Hardening       ✅ COMPLETADO
 Sprint 2   Productos                  ✅ COMPLETADO
+Sprint 2.1 Productos Hardening        ✅ COMPLETADO
 Sprint 3   Storage Offline            ← SIGUIENTE
 Sprint 4   Scanner
 Sprint 5   POS
@@ -67,7 +68,7 @@ Sprint 15  Producción
 ---
 
 ### Sprint 2 — Productos
-**Estado:** ✅ COMPLETADO
+**Estado:** ✅ COMPLETADO (aprobado + hardening completado)
 **Objetivo:** CRUD completo de productos con categorías y marcas.
 
 **Entregables:**
@@ -82,6 +83,25 @@ Sprint 15  Producción
 - [x] Seeders con datos de prueba
 - [x] Backend tests (25 tests)
 - [x] Frontend tests (28 tests)
+
+### Sprint 2.1 — Productos Hardening
+**Estado:** ✅ COMPLETADO
+**Objetivo:** Endurecer restricciones de integridad, permisos y compatibilidad.
+
+**Entregables:**
+- [x] Unicidad global de código de barras (constraint `code` UNIQUE)
+- [x] Índice parcial: un barcode principal por producto (`WHERE is_primary = 1`)
+- [x] SKU: `lockForUpdate()` para concurrencia segura
+- [x] Confirmado patrón `is_active` (no `deleted_at`) para desactivación
+- [x] Búsqueda con `LOWER() LIKE` para compatibilidad SQLite/PostgreSQL
+- [x] `AddBarcodeRequest` con autorización solo admin
+- [x] Endpoint `removeBarcode` requiere rol admin (403 para cajero)
+- [x] `getPrimaryBarcodeAttribute` previene N+1
+- [x] `UpdateCategoryRequest` y `UpdateBrandRequest` ya existentes
+- [x] ProductForm muestra gestión de barcodes en modo edición
+- [x] Limpieza de debounce timer en unmount del componente
+- [x] Preview de margen muestra "—" cuando `purchase_price` es 0
+- [x] Tests: `category.service.test.ts` y `brand.service.test.ts`
 
 ---
 

@@ -77,6 +77,26 @@
 
 ---
 
+## Sprint 2.1 — Productos Hardening ✅ COMPLETADO
+
+| # | Tarea | Prioridad | Estado |
+|---|-------|-----------|--------|
+| C1 | Unicidad global de código de barras | P0 | ✅ Completado |
+| C2 | Índice parcial: un barcode principal por producto | P0 | ✅ Completado |
+| C3 | SKU: lockForUpdate() para concurrencia | P0 | ✅ Completado |
+| H1 | Confirmar patrón is_active (no deleted_at) | P1 | ✅ Completado |
+| H2 | Búsqueda: LOWER() LIKE para compatibilidad SQLite/PostgreSQL | P1 | ✅ Completado |
+| H3 | Extraer AddBarcodeRequest con autorización admin | P1 | ✅ Completado |
+| H4 | Endpoint removeBarcode requiere rol admin (403) | P1 | ✅ Completado |
+| M1 | getPrimaryBarcodeAttribute previene N+1 | P2 | ✅ Completado |
+| M3 | UpdateCategoryRequest y UpdateBrandRequest existentes | P2 | ✅ Completado |
+| L1 | ProductForm muestra barcode management en edición | P3 | ✅ Completado |
+| L2 | Limpieza de debounce timer en unmount | P3 | ✅ Completado |
+| L3 | Preview de margen muestra "—" cuando purchase_price = 0 | P3 | ✅ Completado |
+| L4 | Tests: category.service.test.ts y brand.service.test.ts | P3 | ✅ Completado |
+
+---
+
 ## Sprint 3 — Storage Offline
 
 | # | Tarea | Prioridad | Dependencia |

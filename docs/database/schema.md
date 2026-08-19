@@ -66,7 +66,7 @@
 ├──────────────┤ ├──────────────┤ ├──────────────┤
 │id (PK)       │ │id (PK)       │ │id (PK)       │
 │product_id(FK)│ │product_id(FK)│ │sale_id (FK)  │
-│code (unique) │ │type          │ │product_id(FK)│
+│code (unique*)│ │type          │ │product_id(FK)│
 │type          │ │quantity      │ │quantity      │
 │is_primary    │ │reference     │ │unit_price    │
 │created_at    │ │user_id (FK)  │ │discount      │
@@ -272,10 +272,16 @@
 |-------|------|----------|---------|-------------|
 | id | BIGINT PK | No | auto | ID interno |
 | product_id | UUID FK | No | - | Producto |
-| code | VARCHAR(50) | No | unique | Código barras |
+| code | VARCHAR(50) | No | unique | Código barras (único global) |
 | type | VARCHAR(20) | No | 'EAN-13' | Tipo código |
 | is_primary | BOOLEAN | No | true | Es código principal |
 | created_at | TIMESTAMP | No | now() | |
+
+> **Restricción de unicidad:** El campo `code` tiene una restricción UNIQUE global — un código de barras no puede existir en más de un producto. Además, existe un índice parcial que garantiza máximo un código principal por producto:
+> ```sql
+> CREATE UNIQUE INDEX idx_barcodes_primary_per_product
+>   ON product_barcodes (product_id) WHERE is_primary = 1;
+> ```
 
 ### sales
 
@@ -397,8 +403,9 @@ CREATE INDEX idx_products_is_quick ON products(is_quick);
 CREATE INDEX idx_products_stock ON products(stock);
 
 -- Barcodes
+CREATE UNIQUE INDEX idx_barcodes_code ON product_barcodes(code);
 CREATE INDEX idx_barcodes_product_id ON product_barcodes(product_id);
-CREATE INDEX idx_barcodes_code ON product_barcodes(code);
+CREATE UNIQUE INDEX idx_barcodes_primary_per_product ON product_barcodes(product_id) WHERE is_primary = 1;
 
 -- Sales
 CREATE INDEX idx_sales_business_id ON sales(business_id);

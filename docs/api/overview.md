@@ -34,8 +34,27 @@ GET    /api/v1/products/export     Exportar CSV/Excel
 ## Códigos de Barras
 
 ```
-POST   /api/v1/products/{id}/barcodes      Agregar código
-DELETE /api/v1/products/{id}/barcodes/{id}  Eliminar código
+POST   /api/v1/products/{id}/barcodes      Agregar código (admin)
+DELETE /api/v1/products/{id}/barcodes/{id}  Eliminar código (admin)
+```
+
+### Respuestas de error
+
+**422 — Código duplicado** (POST `/products/{product}/barcodes`):
+```json
+{
+  "message": "El código de barras ya está registrado en otro producto.",
+  "errors": {
+    "code": ["El código de barras ya está registrado en otro producto."]
+  }
+}
+```
+
+**403 — Solo administrador** (DELETE `/products/{product}/barcodes/{barcode}`):
+```json
+{
+  "message": "No tiene permisos para realizar esta acción."
+}
 ```
 
 ## Categorías

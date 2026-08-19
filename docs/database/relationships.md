@@ -77,6 +77,8 @@ public function barcodes()
 }
 ```
 
+> **Unicidad global del código:** La relación es uno-a-muchos, pero el campo `code` en `product_barcodes` tiene una restricción UNIQUE global — un mismo código de barras no puede pertenecer a dos productos diferentes. Esto garantiza que al escanear un código se identifique un producto único.
+
 ### product → category
 ```php
 // Product model
