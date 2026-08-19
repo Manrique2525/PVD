@@ -9,6 +9,14 @@ export async function detectStorageEngine(): Promise<StorageEngine> {
     return 'indexeddb'
   }
 
+  if (typeof globalThis !== 'undefined' && (globalThis as Record<string, unknown>).__PRODUCTION__) {
+    console.error(
+      '[PRO GATEWAY POS] CRITICAL: No persistent storage available. ' +
+      'Offline operations will NOT survive page reload. ' +
+      'POS should not operate offline in this state.'
+    )
+  }
+
   return 'memory'
 }
 
@@ -18,7 +26,8 @@ async function testOpfs(): Promise<boolean> {
       return false
     }
     const root = await navigator.storage.getDirectory()
-    await root.getFileHandle('pro-gateway-test', { create: true })
+    const handle = await root.getFileHandle('pro-gateway-test', { create: true })
+    await handle.createWritable().then(async (w) => { await w.close() })
     await root.removeEntry('pro-gateway-test')
     return true
   } catch {

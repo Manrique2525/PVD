@@ -10,6 +10,8 @@ interface SqlDb {
 
 export class OpfsDatabase implements LocalDatabase {
   private db: SqlDb | null = null
+  private dirHandle: FileSystemDirectoryHandle | null = null
+  private inTransaction = false
 
   async init(): Promise<void> {
     const sqlPromise = import('sql.js')
@@ -28,27 +30,68 @@ export class OpfsDatabase implements LocalDatabase {
       ? new sql.Database(new Uint8Array(buffer))
       : new sql.Database()
 
-    db.run('PRAGMA journal_mode = WAL')
     db.run('PRAGMA foreign_keys = ON')
 
     const versionResult = db.exec('SELECT version FROM schema_version ORDER BY version DESC LIMIT 1')
     const currentVersion = versionResult.length > 0 ? (versionResult[0].values[0][0] as number) : 0
 
-    if (currentVersion < SCHEMA_VERSION) {
+    if (currentVersion === 0) {
       db.run(CREATE_TABLES_SQL)
       db.run('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)', [SCHEMA_VERSION, new Date().toISOString()])
-      await this.save(db, dirHandle)
+      await this.persist(db, dirHandle)
+    } else if (currentVersion < SCHEMA_VERSION) {
+      await this.runMigrations(db, dirHandle, currentVersion)
+    } else if (currentVersion > SCHEMA_VERSION) {
+      db.close()
+      throw new Error(`Incompatible local database version: ${currentVersion}. App version: ${SCHEMA_VERSION}. Update the app or clear local data.`)
     }
 
     this.db = db
+    this.dirHandle = dirHandle
   }
 
-  private async save(db: SqlDb, dirHandle: FileSystemDirectoryHandle): Promise<void> {
+  private async runMigrations(db: SqlDb, dirHandle: FileSystemDirectoryHandle, fromVersion: number): Promise<void> {
+    const migrations = getMigrations()
+    let currentVersion = fromVersion
+
+    for (const migration of migrations) {
+      if (migration.from === currentVersion) {
+        db.run(migration.sql)
+        db.run('UPDATE schema_version SET applied_at = ? WHERE version = ?', [new Date().toISOString(), migration.to])
+        if (db.exec('SELECT COUNT(*) as cnt FROM schema_version WHERE version = ?', [migration.to])[0].values[0][0] === 0) {
+          db.run('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)', [migration.to, new Date().toISOString()])
+        }
+        currentVersion = migration.to
+      }
+    }
+
+    await this.persist(db, dirHandle)
+  }
+
+  private async persist(db: SqlDb, dirHandle: FileSystemDirectoryHandle): Promise<void> {
     const data = db.export()
-    const fileHandle = await dirHandle.getFileHandle('db.sqlite', { create: true })
-    const writable = await fileHandle.createWritable()
-    await writable.write(data.buffer as ArrayBuffer)
-    await writable.close()
+
+    const tempHandle = await dirHandle.getFileHandle('db.sqlite.tmp', { create: true })
+    const tempWritable = await tempHandle.createWritable()
+    await tempWritable.write(data.buffer as ArrayBuffer)
+    await tempWritable.close()
+
+    const mainHandle = await dirHandle.getFileHandle('db.sqlite', { create: true })
+    const mainWritable = await mainHandle.createWritable()
+    await mainWritable.write(data.buffer as ArrayBuffer)
+    await mainWritable.close()
+
+    try {
+      await dirHandle.removeEntry('db.sqlite.tmp')
+    } catch {
+      // tmp file may not exist on first run — acceptable
+    }
+  }
+
+  private async persistIfNeeded(): Promise<void> {
+    if (!this.inTransaction && this.db && this.dirHandle) {
+      await this.persist(this.db, this.dirHandle)
+    }
   }
 
   async getAll<T>(table: string, filters?: Record<string, unknown>): Promise<T[]> {
@@ -107,6 +150,7 @@ export class OpfsDatabase implements LocalDatabase {
     const placeholders = columns.map(() => '?').join(', ')
 
     this.db!.run(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`, values)
+    await this.persistIfNeeded()
     return data
   }
 
@@ -118,28 +162,38 @@ export class OpfsDatabase implements LocalDatabase {
     const setClause = columns.map(col => `${col} = ?`).join(', ')
 
     this.db!.run(`UPDATE ${table} SET ${setClause} WHERE id = ?`, [...values, id])
+    await this.persistIfNeeded()
     return { ...data, id } as unknown as T
   }
 
   async delete(table: string, id: string | number): Promise<void> {
     this.ensureInitialized()
     this.db!.run(`DELETE FROM ${table} WHERE id = ?`, [id])
+    await this.persistIfNeeded()
   }
 
   async execute(sql: string, params?: unknown[]): Promise<unknown> {
     this.ensureInitialized()
-    return this.db!.exec(sql, params)
+    const result = this.db!.exec(sql, params)
+    await this.persistIfNeeded()
+    return result
   }
 
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
     this.ensureInitialized()
     this.db!.run('BEGIN TRANSACTION')
+    this.inTransaction = true
     try {
       const result = await fn()
       this.db!.run('COMMIT')
+      this.inTransaction = false
+      if (this.dirHandle) {
+        await this.persist(this.db!, this.dirHandle)
+      }
       return result
     } catch (error) {
       this.db!.run('ROLLBACK')
+      this.inTransaction = false
       throw error
     }
   }
@@ -148,6 +202,7 @@ export class OpfsDatabase implements LocalDatabase {
     if (this.db) {
       this.db.close()
       this.db = null
+      this.dirHandle = null
     }
   }
 
@@ -156,4 +211,20 @@ export class OpfsDatabase implements LocalDatabase {
       throw new Error('Database not initialized. Call init() first.')
     }
   }
+}
+
+interface Migration {
+  from: number
+  to: number
+  sql: string
+}
+
+function getMigrations(): Migration[] {
+  return [
+    {
+      from: 1,
+      to: 2,
+      sql: '-- Future migration example\n-- ALTER TABLE products ADD COLUMN barcode TEXT;',
+    },
+  ]
 }

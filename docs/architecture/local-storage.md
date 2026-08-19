@@ -56,35 +56,77 @@ El storage local almacena datos en el navegador del dispositivo para permitir op
 
 ## 2. Tecnología de Storage
 
-### Estrategia: SQLite WASM + OPFS (principal), IndexedDB (fallback)
+### Estrategia: SQLite WASM + OPFS (principal), IndexedDB (fallback), Memory (testing only)
 
 | Storage Engine | Cuándo se usa | Persistencia | Performance |
 |---------------|---------------|-------------|-------------|
-| SQLite WASM + OPFS | Chrome, Edge, Firefox modernos | ✅ OPFS | Excelente |
-| IndexedDB (Dexie.js) | Safari, navegadores antiguos | ✅ IndexedDB | Buena |
-| Memory only | Fallback extremo | ❌ No persiste | Rápida pero temporal |
+| SQLite WASM + OPFS | Chrome 102+, Edge 102+, Firefox 111+ | ✅ OPFS via File System Access API | Excelente |
+| IndexedDB | Safari, navegadores antiguos | ✅ IndexedDB nativo | Buena |
+| Memory | Testing solamente | ❌ No persiste | Solo para tests |
 
 ### Detección
 
 ```typescript
-async function detectStorage(): Promise<'opfs' | 'indexeddb' | 'memory'> {
-  // Test OPFS
-  if (navigator.storage?.getDirectory) {
-    try {
-      const root = await navigator.storage.getDirectory()
-      const handle = await root.getFileHandle('test', { create: true })
-      await root.removeEntry('test')
-      return 'opfs'
-    } catch {}
-  }
-
-  // Test IndexedDB
-  if (typeof indexedDB !== 'undefined') {
-    return 'indexeddb'
-  }
-
-  return 'memory'
+// detector.ts
+async function detectStorageEngine(): Promise<'opfs' | 'indexeddb' | 'memory'> {
+  if (await testOpfs()) return 'opfs'     // 1. Intentar OPFS
+  if (testIndexedDB()) return 'indexeddb'  // 2. Fallback IndexedDB
+  return 'memory'                          // 3. Solo testing
 }
+```
+
+**Producción:** Si OPFS e IndexedDB fallan, se muestra error y se bloquea operación offline.
+
+### Persistencia OPFS
+
+```
+sql.js ejecuta SQLite en memoria (WASM)
+         ↓
+Escrituras van a MEMFS (memoria del WASM)
+         ↓
+Después de cada transaction COMMIT:
+  db.export() → Uint8Array
+         ↓
+File System Access API → OPFS:
+  1. Escribir a db.sqlite.tmp (temporal)
+  2. Escribir a db.sqlite (principal)
+  3. Eliminar temporal
+         ↓
+Garantía: DB antigua O DB completa nueva
+Nunca: DB corrupta a medias
+```
+
+### Atomicidad
+
+```
+TRANSACCIÓN:
+  BEGIN TRANSACTION
+    INSERT product
+    INSERT barcode
+    INSERT inventory_movement
+  COMMIT
+    ↓
+  persist() → export + write OPFS
+    ↓
+  SUCCESS
+```
+
+Si persist() falla después del COMMIT:
+  - La operación se considera NO CONFIRMADA
+  - Se propaga error al caller
+  - La UI debe mostrar error al usuario
+
+### Single-Tab Lock
+
+```
+navigator.locks API (principal)
+  → Lock exclusive: 'pro-gateway-pos-lock'
+
+Fallback: localStorage-based lock
+  → Timestamp + lockKey para detección de conflictos
+
+Si otro tab tiene el lock:
+  → Error: "Another POS tab is already open"
 ```
 
 ### Interface Común
@@ -93,12 +135,12 @@ async function detectStorage(): Promise<'opfs' | 'indexeddb' | 'memory'> {
 interface LocalDatabase {
   init(): Promise<void>
   getAll<T>(table: string, filters?: Record<string, any>): Promise<T[]>
-  getById<T>(table: string, id: string): Promise<T | null>
+  getById<T>(table: string, id: string | number): Promise<T | null>
   insert<T>(table: string, data: T): Promise<T>
-  update<T>(table: string, id: string, data: Partial<T>): Promise<T>
-  delete(table: string, id: string): Promise<void>
+  update<T>(table: string, id: string | number, data: Partial<T>): Promise<T>
+  delete(table: string, id: string | number): Promise<void>
   execute(sql: string, params?: any[]): Promise<any>
-  transaction(fn: () => Promise<void>): Promise<void>
+  transaction<T>(fn: () => Promise<T>): Promise<T>  // Real atomicity
   close(): Promise<void>
 }
 ```

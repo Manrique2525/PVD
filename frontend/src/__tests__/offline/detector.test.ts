@@ -6,4 +6,9 @@ describe('detectStorageEngine', () => {
     const engine = await detectStorageEngine()
     expect(['opfs', 'indexeddb', 'memory']).toContain(engine)
   })
+
+  it('should return memory in test environment', async () => {
+    const engine = await detectStorageEngine()
+    expect(engine).toBe('memory')
+  })
 })

@@ -23,6 +23,7 @@ const TABLES = [
 
 export class IndexedDBDatabase implements LocalDatabase {
   private db: IDBDatabase | null = null
+  private activeTransaction: IDBTransaction | null = null
 
   async init(): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -67,67 +68,112 @@ export class IndexedDBDatabase implements LocalDatabase {
 
   private async ensureSchema(): Promise<void> {
     const version = await this.getState('schema_version')
-    if (parseInt(version || '0') < SCHEMA_VERSION) {
+    const currentVersion = parseInt(version || '0', 10)
+
+    if (currentVersion === 0) {
       await this.setState('schema_version', SCHEMA_VERSION.toString())
+    } else if (currentVersion > SCHEMA_VERSION) {
+      throw new Error(`Incompatible local database version: ${currentVersion}. App version: ${SCHEMA_VERSION}. Update the app or clear local data.`)
     }
+  }
+
+  private promisifyRequest<T>(request: IDBRequest<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  }
+
+  private promisifyTransaction(transaction: IDBTransaction): Promise<void> {
+    return new Promise((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'))
+      transaction.onerror = () => reject(transaction.error || new Error('Transaction failed'))
+    })
   }
 
   async getAll<T>(table: string, filters?: Record<string, unknown>): Promise<T[]> {
     this.ensureInitialized()
+
+    if (this.activeTransaction) {
+      const store = this.activeTransaction.objectStore(table)
+      const results = await this.promisifyRequest(store.getAll())
+      return this.applyFilters(results, filters)
+    }
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(table, 'readonly')
       const store = transaction.objectStore(table)
       const request = store.getAll()
 
       request.onsuccess = () => {
-        let results = request.result as T[]
-        if (filters) {
-          results = results.filter(item => {
-            return Object.entries(filters).every(([key, value]) => {
-              if (value === undefined || value === null) return true
-              return (item as Record<string, unknown>)[key] === value
-            })
-          })
-        }
-        resolve(results)
+        const results = request.result as T[]
+        resolve(this.applyFilters(results, filters))
       }
 
       request.onerror = () => reject(new Error(`Failed to getAll from ${table}`))
     })
   }
 
+  private applyFilters<T>(results: T[], filters?: Record<string, unknown>): T[] {
+    if (!filters) return results
+    return results.filter(item => {
+      return Object.entries(filters).every(([key, value]) => {
+        if (value === undefined || value === null) return true
+        return (item as Record<string, unknown>)[key] === value
+      })
+    })
+  }
+
   async getById<T>(table: string, id: string | number): Promise<T | null> {
     this.ensureInitialized()
+
+    if (this.activeTransaction) {
+      const store = this.activeTransaction.objectStore(table)
+      const result = await this.promisifyRequest(store.get(id))
+      return result || null
+    }
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(table, 'readonly')
       const store = transaction.objectStore(table)
       const request = store.get(id)
 
-      request.onsuccess = () => {
-        resolve(request.result || null)
-      }
-
+      request.onsuccess = () => resolve(request.result || null)
       request.onerror = () => reject(new Error(`Failed to getById from ${table}`))
     })
   }
 
   async insert<T extends Record<string, unknown>>(table: string, data: T): Promise<T> {
     this.ensureInitialized()
+
+    if (this.activeTransaction) {
+      const store = this.activeTransaction.objectStore(table)
+      const result = await this.promisifyRequest(store.add(data))
+      return { ...data, id: result } as T
+    }
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(table, 'readwrite')
       const store = transaction.objectStore(table)
       const request = store.add(data)
 
-      request.onsuccess = () => {
-        resolve({ ...data, id: request.result } as T)
-      }
-
+      request.onsuccess = () => resolve({ ...data, id: request.result } as T)
       request.onerror = () => reject(new Error(`Failed to insert into ${table}`))
     })
   }
 
   async update<T extends Record<string, unknown>>(table: string, id: string | number, data: Partial<T>): Promise<T> {
     this.ensureInitialized()
+
+    if (this.activeTransaction) {
+      const store = this.activeTransaction.objectStore(table)
+      const existing = await this.promisifyRequest(store.get(id))
+      const updated = { ...(existing || {}), ...data, id }
+      await this.promisifyRequest(store.put(updated))
+      return updated as T
+    }
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(table, 'readwrite')
       const store = transaction.objectStore(table)
@@ -138,10 +184,7 @@ export class IndexedDBDatabase implements LocalDatabase {
         const updated = { ...existing, ...data, id }
         const putRequest = store.put(updated)
 
-        putRequest.onsuccess = () => {
-          resolve(updated as T)
-        }
-
+        putRequest.onsuccess = () => resolve(updated as T)
         putRequest.onerror = () => reject(new Error(`Failed to update ${table}`))
       }
 
@@ -151,6 +194,13 @@ export class IndexedDBDatabase implements LocalDatabase {
 
   async delete(table: string, id: string | number): Promise<void> {
     this.ensureInitialized()
+
+    if (this.activeTransaction) {
+      const store = this.activeTransaction.objectStore(table)
+      await this.promisifyRequest(store.delete(id))
+      return
+    }
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(table, 'readwrite')
       const store = transaction.objectStore(table)
@@ -166,13 +216,33 @@ export class IndexedDBDatabase implements LocalDatabase {
   }
 
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    return fn()
+    this.ensureInitialized()
+
+    const tableNames = TABLES.filter(t => this.db!.objectStoreNames.contains(t))
+    const transaction = this.db!.transaction(tableNames, 'readwrite')
+    this.activeTransaction = transaction
+
+    try {
+      const result = await fn()
+      await this.promisifyTransaction(transaction)
+      return result
+    } catch (error) {
+      try {
+        transaction.abort()
+      } catch {
+        // transaction may already be aborting
+      }
+      throw error
+    } finally {
+      this.activeTransaction = null
+    }
   }
 
   async close(): Promise<void> {
     if (this.db) {
       this.db.close()
       this.db = null
+      this.activeTransaction = null
     }
   }
 

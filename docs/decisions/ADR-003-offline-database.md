@@ -1,6 +1,6 @@
 # ADR-003: Storage Local — SQLite WASM + OPFS
 
-## Estado: Aceptado
+## Estado: Aceptado (actualizado Sprint 3.2 Hardening)
 
 ## Contexto
 
@@ -67,7 +67,7 @@ El POS debe funcionar completamente sin Internet. Los datos (productos, ventas, 
 - Persistencia en OPFS
 
 **Desventajas:**
-- OPFS no soportado en Safari
+- OPFS no soportado en Safari iOS
 - Archivo WASM de ~1MB
 - Requiere concurrencia cuidadosa
 
@@ -93,14 +93,52 @@ El POS debe funcionar completamente sin Internet. Los datos (productos, ventas, 
 
 **Fallback a IndexedDB** cuando OPFS no esté disponible (Safari iOS, navegadores antiguos).
 
-### Estrategia de Fallback
+**Memory** exclusivamente para testing.
+
+### Estrategia de Persistencia
 
 ```
-1. Al iniciar la app, detectar capabilities del navegador
-2. Si OPFS disponible: usar SQLite WASM + OPFS
-3. Si OPFS no disponible: usar IndexedDB con Dexie.js
-4. Misma abstracción (interface) para ambos engines
-5. La lógica de negocio no cambia, solo el storage engine
+sql.js ejecuta SQLite en memoria (WASM)
+         ↓
+Después de cada transaction COMMIT:
+  db.export() → Uint8Array
+         ↓
+File System Access API → OPFS:
+  1. Escribir a db.sqlite.tmp (temporal)
+  2. Escribir a db.sqlite (principal)
+  3. Eliminar temporal
+         ↓
+Garantía: DB antigua O DB completa nueva
+Nunca: DB corrupta a medias
+```
+
+### Atomicidad de Persistencia
+
+```
+TRANSACCIÓN:
+  BEGIN TRANSACTION
+    INSERT product
+    INSERT barcode
+    INSERT inventory_movement
+  COMMIT
+    ↓
+  persist() → export + write OPFS
+    ↓
+  SUCCESS
+```
+
+Si persist() falla después del COMMIT:
+  - La operación se considera NO CONFIRMADA
+  - Se propaga error al caller
+
+### Single-Tab Lock
+
+```
+navigator.locks API (principal)
+  → Lock exclusive: 'pro-gateway-pos-lock'
+
+Fallback: localStorage-based lock
+  → Timestamp + lockKey para detección de conflictos
 ```
 
 ### Abstracción
@@ -114,8 +152,19 @@ interface LocalDatabase {
   update<T>(table: string, id: string, data: Partial<T>): Promise<T>
   delete(table: string, id: string): Promise<void>
   execute(sql: string, params?: any[]): Promise<any>
-  transaction(fn: () => Promise<void>): Promise<void>
+  transaction<T>(fn: () => Promise<T>): Promise<T>  // Real atomicity
+  close(): Promise<void>
 }
+```
+
+### Schema Versioning
+
+```
+schema_version table rastrea version actual
+Migraciones secuenciales: v1 → v2 → v3
+Si DB version > App version → error controlado
+Si DB version < App version → migraciones incrementales
+Si DB version = 0 → creación inicial completa
 ```
 
 ## Consecuencias
@@ -125,26 +174,29 @@ interface LocalDatabase {
 - Performance excelente para el POS
 - Persistencia robusta tras reinicios
 - Transacciones ACID para ventas
+- Atomicidad real con persistencia post-COMMIT
 
 ### Negativas
 - Safari iOS no soporta OPFS: degradación a IndexedDB
 - Dependencia de un archivo WASM (~1MB)
 - Necesidad de mantener dos implementaciones
+- export() puede ser costoso con DBs grandes
 
 ### Riesgos
 - Safari iOS: degradación puede tener menor performance
 - OPFS es relativamente nuevo
-- Concurrencia: dos pestañas pueden tener conflictos
+- Dos pestañas pueden tener conflictos (mitigado con single-tab lock)
+- Crash durante persist: posible pérdida de datos no persistidos
 
 ### Mitigaciones
 - Fallback automático a IndexedDB
 - Service Worker cachea el WASM
-- Una sola pestaña activa (recomendado)
+- Una sola pestaña activa (enforced por navigator.locks)
+- Atomic persistence: temp file + replace
 - Logs de performance para monitorear
 
 ## Referencias
 
 - sql.js: https://github.com/sql-js/sql.js
-- Dexie.js: https://dexie.org
 - OPFS MDN: https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system
-- Compatibility: https://caniuse.com/native-filesystem-api
+- Navigator Locks: https://developer.mozilla.org/en-US/docs/Web/API/Locks_API

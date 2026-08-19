@@ -1,8 +1,15 @@
 import type { LocalDatabase } from '../types'
 
+interface StoreEntry {
+  [key: string]: unknown
+}
+
+type StoreMap = Map<string | number, StoreEntry>
+
 export class MemoryDatabase implements LocalDatabase {
-  private stores: Map<string, Map<string | number, Record<string, unknown>>> = new Map()
+  private stores: Map<string, StoreMap> = new Map()
   private initialized = false
+  private snapshots: Map<string, StoreMap>[] = []
 
   async init(): Promise<void> {
     this.initialized = true
@@ -66,12 +73,47 @@ export class MemoryDatabase implements LocalDatabase {
   }
 
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    return fn()
+    this.ensureInitialized()
+    const snapshot = this.takeSnapshot()
+    this.snapshots.push(snapshot)
+    try {
+      const result = await fn()
+      this.snapshots.pop()
+      return result
+    } catch (error) {
+      this.restoreSnapshot(snapshot)
+      this.snapshots.pop()
+      throw error
+    }
   }
 
   async close(): Promise<void> {
     this.stores.clear()
+    this.snapshots = []
     this.initialized = false
+  }
+
+  private takeSnapshot(): Map<string, StoreMap> {
+    const snapshot = new Map<string, StoreMap>()
+    for (const [tableName, store] of this.stores) {
+      const storeCopy = new Map<string | number, StoreEntry>()
+      for (const [key, value] of store) {
+        storeCopy.set(key, { ...value })
+      }
+      snapshot.set(tableName, storeCopy)
+    }
+    return snapshot
+  }
+
+  private restoreSnapshot(snapshot: Map<string, StoreMap>): void {
+    this.stores = new Map()
+    for (const [tableName, store] of snapshot) {
+      const restoredStore = new Map<string | number, StoreEntry>()
+      for (const [key, value] of store) {
+        restoredStore.set(key, { ...value })
+      }
+      this.stores.set(tableName, restoredStore)
+    }
   }
 
   private ensureInitialized(): void {
