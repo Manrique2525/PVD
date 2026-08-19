@@ -20,7 +20,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/health', HealthController::class)->name('api.health');
 
     // Auth (public)
-    Route::post('/auth/login', [AuthController::class, 'login'])->name('api.auth.login');
+    Route::post('/auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('api.auth.login');
 
     // Authenticated routes
     Route::middleware('auth:sanctum')->group(function () {
