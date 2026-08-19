@@ -97,7 +97,42 @@
 
 ---
 
-## Sprint 3 — Storage Offline
+## Sprint 3 — Offline Architecture Discovery ✅ DISCOVERY COMPLETADO
+
+| # | Tarea | Prioridad | Estado |
+|---|-------|-----------|--------|
+| 3.0.1 | Arquitectura offline-first documentada | P0 | ✅ Completado |
+| 3.0.2 | Source of truth definida | P0 | ✅ Completado |
+| 3.0.3 | Entidades locales definidas | P0 | ✅ Completado |
+| 3.0.4 | Matriz de capacidades online/offline | P0 | ✅ Completado |
+| 3.0.5 | Autenticación offline diseñada | P0 | ✅ Completado |
+| 3.0.6 | Initial sync diseñado | P0 | ✅ Completado |
+| 3.0.7 | Incremental sync diseñado | P0 | ✅ Completado |
+| 3.0.8 | Push diseñado | P0 | ✅ Completado |
+| 3.0.9 | Pull diseñado | P0 | ✅ Completado |
+| 3.0.10 | Cursor/versión definido | P0 | ✅ Completado |
+| 3.0.11 | Idempotency definida | P0 | ✅ Completado |
+| 3.0.12 | Sync queue diseñada | P0 | ✅ Completado |
+| 3.0.13 | Retry strategy diseñada | P0 | ✅ Completado |
+| 3.0.14 | Conflict strategy definida | P0 | ✅ Completado |
+| 3.0.15 | Stock strategy definida | P0 | ✅ Completado |
+| 3.0.16 | Device identity definida | P0 | ✅ Completado |
+| 3.0.17 | Crash recovery definida | P0 | ✅ Completado |
+| 3.0.18 | PWA strategy definida | P0 | ✅ Completado |
+| 3.0.19 | OPFS strategy definida | P0 | ✅ Completado |
+| 3.0.20 | Multi-tab strategy definida | P0 | ✅ Completado |
+| 3.0.21 | Security definida | P0 | ✅ Completado |
+| 3.0.22 | Local schema versioning definido | P0 | ✅ Completado |
+| 3.0.23 | Full resync definido | P0 | ✅ Completado |
+| 3.0.24 | Mermaid diagrams creados | P1 | ✅ Completado |
+| 3.0.25 | ADRs creadas | P1 | ✅ Completado |
+| 3.0.26 | Riesgos documentados | P1 | ✅ Completado |
+| 3.0.27 | Performance limits definidos | P1 | ✅ Completado |
+| 3.0.28 | Browser compatibility definida | P1 | ✅ Completado |
+
+---
+
+## Sprint 3.1 — Storage Offline
 
 | # | Tarea | Prioridad | Dependencia |
 |---|-------|-----------|-------------|
