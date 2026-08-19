@@ -1,0 +1,141 @@
+# Backlog — PRO GATEWAY POS
+
+## Priorización
+
+**P0 — Crítica:** Sin esto no funciona el sistema
+**P1 — Alta:** Muy importante, ASAP
+**P2 — Media:** Importante pero puede esperar
+**P3 — Baja:** Nice to have
+
+---
+
+## Sprint 0 — Discovery (ACTUAL)
+
+| # | Tarea | Prioridad | Estado |
+|---|-------|-----------|--------|
+| 0.1 | Documento de visión | P0 | ✅ Completado |
+| 0.2 | Alcance y fuera de alcance | P0 | ✅ Completado |
+| 0.3 | Requisitos funcionales | P0 | ✅ Completado |
+| 0.4 | Requisitos no funcionales | P0 | ✅ Completado |
+| 0.5 | Historias de usuario | P0 | ✅ Completado |
+| 0.6 | Arquitectura general | P0 | ✅ Completado |
+| 0.7 | Arquitectura backend | P1 | ✅ Completado |
+| 0.8 | Arquitectura frontend | P1 | ✅ Completado |
+| 0.9 | Estrategia offline-first | P0 | ✅ Completado |
+| 0.10 | Protocolo de sincronización | P0 | ✅ Completado |
+| 0.11 | Seguridad | P1 | ✅ Completado |
+| 0.12 | Modelo de datos | P0 | ✅ Completado |
+| 0.13 | Relaciones | P1 | ✅ Completado |
+| 0.14 | API overview | P1 | ✅ Completado |
+| 0.15 | Roadmap | P1 | ✅ Completado |
+| 0.16 | Backlog | P1 | ✅ Completado |
+| 0.17 | Decisiones pendientes | P1 | ✅ Completado |
+| 0.18 | Plan de testing | P1 | ⏳ Pendiente |
+| 0.19 | ADRs iniciales | P1 | ⏳ Pendiente |
+| 0.20 | Confirmar con usuario | P0 | ⏳ Esperando |
+
+---
+
+## Sprint 1 — Foundation
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 1.1 | Instalar Laravel 12 | P0 | — |
+| 1.2 | Configurar PostgreSQL | P0 | 1.1 |
+| 1.3 | Crear migraciones iniciales | P0 | 1.2 |
+| 1.4 | Modelo User + roles | P0 | 1.3 |
+| 1.5 | Auth API (login, logout, me) | P0 | 1.4 |
+| 1.6 | Instalar Vue 3 + Vite + TS + Tailwind | P0 | — |
+| 1.7 | Login View | P0 | 1.5, 1.6 |
+| 1.8 | Router con guardias | P0 | 1.7 |
+| 1.9 | Layout base (header, sidebar) | P1 | 1.6 |
+| 1.10 | PWA manifest básico | P1 | 1.6 |
+| 1.11 | Seeders iniciales | P1 | 1.3 |
+| 1.12 | Tests: Auth | P1 | 1.5 |
+
+---
+
+## Sprint 2 — Productos
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 2.1 | CRUD Categorías (API) | P0 | Sprint 1 |
+| 2.2 | CRUD Marcas (API) | P0 | Sprint 1 |
+| 2.3 | CRUD Productos (API) | P0 | 2.1, 2.2 |
+| 2.4 | Códigos de barras (API) | P0 | 2.3 |
+| 2.5 | Productos rápidos (API) | P1 | 2.3 |
+| 2.6 | Búsqueda de productos (API) | P0 | 2.3 |
+| 2.7 | Policies: productos | P0 | 2.3 |
+| 2.8 | Vistas: lista de productos | P0 | 2.3 |
+| 2.9 | Vistas: formulario producto | P0 | 2.3 |
+| 2.10 | Vistas: categorías | P1 | 2.1 |
+| 2.11 | Vistas: marcas | P1 | 2.2 |
+| 2.12 | Tests: productos | P1 | 2.3 |
+
+---
+
+## Sprint 3 — Storage Offline
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 3.1 | SQLite WASM + OPFS configurado | P0 | — |
+| 3.2 | Migraciones locales | P0 | 3.1 |
+| 3.3 | Repositorios locales (productos) | P0 | 3.2 |
+| 3.4 | Seed: descargar catálogo | P0 | 3.3 |
+| 3.5 | Detección de conexión | P0 | — |
+| 3.6 | Indicador visual de estado | P0 | 3.5 |
+| 3.7 | Persistencia tras reinicio | P0 | 3.1 |
+| 3.8 | Tests: offline storage | P1 | 3.3 |
+
+---
+
+## Sprint 4 — Scanner
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 4.1 | Integración cámara (getUserMedia) | P0 | — |
+| 4.2 | Decodificación códigos de barras | P0 | 4.1 |
+| 4.3 | Búsqueda local por código | P0 | 4.2, Sprint 3 |
+| 4.4 | Protección lecturas duplicadas | P0 | 4.3 |
+| 4.5 | Producto encontrado → carrito | P0 | 4.3 |
+| 4.6 | Producto no encontrado → opciones | P1 | 4.3 |
+| 4.7 | Producto desactivado → alerta | P1 | 4.3 |
+| 4.8 | UX mobile scanner | P0 | 4.1 |
+
+---
+
+## Sprint 5 — POS
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 5.1 | Vista POS principal | P0 | Sprint 4 |
+| 5.2 | Componente carrito | P0 | 5.1 |
+| 5.3 | Agregar producto (múltiples vías) | P0 | 5.2 |
+| 5.4 | Modificar cantidad | P0 | 5.2 |
+| 5.5 | Eliminar del carrito | P0 | 5.2 |
+| 5.6 | Descuento por línea | P1 | 5.2 |
+| 5.7 | Cálculo automático | P0 | 5.2 |
+| 5.8 | Resumen del carrito | P0 | 5.7 |
+| 5.9 | Mobile-first responsive | P0 | 5.1 |
+
+---
+
+## Sprint 6 — Pagos
+
+| # | Tarea | Prioridad | Dependencia |
+|---|-------|-----------|-------------|
+| 6.1 | Modal de pago | P0 | Sprint 5 |
+| 6.2 | Efectivo (cambio) | P0 | 6.1 |
+| 6.3 | Tarjeta | P0 | 6.1 |
+| 6.4 | Transferencia | P0 | 6.1 |
+| 6.5 | Pago mixto | P1 | 6.2, 6.3, 6.4 |
+| 6.6 | Validación: pagos = total | P0 | 6.1 |
+| 6.7 | Ticket digital | P0 | — |
+| 6.8 | Guardar venta (offline) | P0 | Sprint 3 |
+| 6.9 | Actualizar inventario | P0 | 6.8 |
+
+---
+
+## Backlog General (Sprints 7-15)
+
+*Ver roadmap.md para detalles de cada sprint.*
