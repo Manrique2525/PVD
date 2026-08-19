@@ -30,6 +30,16 @@ const router = createRouter({
           name: 'products',
           component: () => import('@/views/products/ProductListView.vue'),
         },
+        {
+          path: 'products/categories',
+          name: 'categories',
+          component: () => import('@/views/products/CategoryListView.vue'),
+        },
+        {
+          path: 'products/brands',
+          name: 'brands',
+          component: () => import('@/views/products/BrandListView.vue'),
+        },
       ],
     },
   ],
