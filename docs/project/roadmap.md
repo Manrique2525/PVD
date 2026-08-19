@@ -9,7 +9,8 @@ Sprint 1.1 Architecture Review        ✅ COMPLETADO
 Sprint 1.2 Foundation Hardening       ✅ COMPLETADO
 Sprint 2   Productos                  ✅ COMPLETADO
 Sprint 2.1 Productos Hardening        ✅ COMPLETADO
-Sprint 3   Storage Offline            ← SIGUIENTE
+Sprint 3   Offline Architecture        ✅ DISCOVERY COMPLETADO
+Sprint 3.1 Storage Offline            ← SIGUIENTE
 Sprint 4   Scanner
 Sprint 5   POS
 Sprint 6   Pagos
@@ -105,7 +106,43 @@ Sprint 15  Producción
 
 ---
 
-### Sprint 3 — Storage Offline
+### Sprint 3 — Offline Architecture Discovery
+**Estado:** ✅ DISCOVERY COMPLETADO
+**Objetivo:** Diseñar la arquitectura completa offline-first.
+
+**Entregables:**
+- [x] Arquitectura offline-first documentada
+- [x] Source of truth definida
+- [x] Entidades locales definidas
+- [x] Matriz de capacidades online/offline
+- [x] Autenticación offline diseñada
+- [x] Initial sync diseñado
+- [x] Incremental sync diseñado
+- [x] Push diseñado
+- [x] Pull diseñado
+- [x] Cursor/versión definido
+- [x] Idempotency definida
+- [x] Sync queue diseñada
+- [x] Retry strategy diseñada
+- [x] Conflict strategy definida
+- [x] Stock strategy definida
+- [x] Device identity definida
+- [x] Crash recovery definida
+- [x] PWA strategy definida
+- [x] OPFS strategy definida
+- [x] Multi-tab strategy definida
+- [x] Security definida
+- [x] Local schema versioning definido
+- [x] Full resync definido
+- [x] Mermaid diagrams creados
+- [x] ADRs creadas (ADR-003, ADR-004, ADR-005)
+- [x] Riesgos documentados
+- [x] Performance limits definidos
+- [x] Browser compatibility definida
+
+---
+
+### Sprint 3.1 — Storage Offline
 **Objetivo:** Almacenamiento local funcional con SQLite WASM.
 
 **Entregables:**
