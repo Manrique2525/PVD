@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -16,10 +17,12 @@ return new class extends Migration
             $table->boolean('is_primary')->default(true);
             $table->timestamps();
 
-            $table->unique(['code', 'product_id']);
+            $table->unique('code');
             $table->index('product_id');
-            $table->index('code');
         });
+
+        // Partial unique index: one primary barcode per product
+        DB::statement('CREATE UNIQUE INDEX idx_barcodes_primary_per_product ON product_barcodes (product_id) WHERE is_primary = 1');
     }
 
     public function down(): void

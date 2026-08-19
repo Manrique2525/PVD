@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
@@ -52,15 +52,19 @@ class Product extends Model
 
     public static function generateSku(): string
     {
-        $lastProduct = static::orderByRaw("CAST(sku AS UNSIGNED) DESC")->first();
+        return DB::transaction(function () {
+            $lastProduct = static::lockForUpdate()
+                ->orderByRaw("CAST(sku AS UNSIGNED) DESC")
+                ->first();
 
-        if ($lastProduct && is_numeric($lastProduct->sku)) {
-            $nextNumber = (int) $lastProduct->sku + 1;
-        } else {
-            $nextNumber = 1;
-        }
+            if ($lastProduct && is_numeric($lastProduct->sku)) {
+                $nextNumber = (int) $lastProduct->sku + 1;
+            } else {
+                $nextNumber = 1;
+            }
 
-        return str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
+            return str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
+        });
     }
 
     public function category(): BelongsTo
@@ -85,6 +89,11 @@ class Product extends Model
 
     public function getPrimaryBarcodeAttribute(): ?string
     {
+        if ($this->relationLoaded('barcodes')) {
+            $primary = $this->barcodes->firstWhere('is_primary', true);
+            return $primary?->code ?? null;
+        }
+
         $primary = $this->barcodes()->where('is_primary', true)->first();
         return $primary?->code;
     }
