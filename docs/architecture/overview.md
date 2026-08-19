@@ -41,7 +41,7 @@
 │  └────────────────────────┬───────────────────────────────┘  │
 │                           │                                  │
 │  ┌────────────────────────┴───────────────────────────────┐  │
-│  │              Laravel 12 (PHP 8.4)                      │  │
+│  │              Laravel 12 (PHP 8.3+)                     │  │
 │  │                                                         │  │
 │  │  ┌──────────┐  ┌──────────┐  ┌─────────────────────┐  │  │
 │  │  │   Auth   │  │   API    │  │    Sync Engine      │  │  │
@@ -171,7 +171,7 @@ Usuario → Vue PWA → Storage Local (SQLite/IndexedDB)
 | Build | Vite | Rápido, HMR, soporte moderno |
 | PWA | Service Worker + Manifest | Offline, instalable |
 | State | Pinia | Simple, TypeScript first |
-| Backend | Laravel 12 + PHP 8.4 | Ecosistema maduro, rápido, seguro |
+| Backend | Laravel 12 + PHP 8.3+ | Ecosistema maduro, rápido, seguro |
 | API | REST + Sanctum | Estándar, autenticación robusta |
 | DB | PostgreSQL | Robusto, confiable, escalable |
 | Local Storage | SQLite WASM + OPFS | SQL en navegador, persistente |

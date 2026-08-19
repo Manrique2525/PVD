@@ -26,7 +26,7 @@ Que el dueño de una pequeña abarrotera pueda:
 
 | Capa | Tecnología |
 |------|-----------|
-| Backend | PHP 8.4, Laravel 12, REST API |
+| Backend | PHP 8.3+, Laravel 12, REST API |
 | Database | PostgreSQL |
 | Auth | Laravel Sanctum |
 | Frontend | Vue 3, TypeScript, Vite, Tailwind CSS |

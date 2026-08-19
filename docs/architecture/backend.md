@@ -2,7 +2,7 @@
 
 ## Stack
 
-- PHP 8.4
+- PHP 8.3+ (8.4 compatible/recommended)
 - Laravel 12
 - PostgreSQL
 - Laravel Sanctum
