@@ -3,8 +3,8 @@
     <div class="mb-4 text-5xl" aria-hidden="true">
       {{ icon }}
     </div>
-    <h2 class="mb-2 text-lg font-semibold text-gray-900">{{ title }}</h2>
-    <p class="mb-6 max-w-sm text-sm text-gray-600">{{ message }}</p>
+    <h2 class="mb-2 text-lg font-semibold text-white">{{ title }}</h2>
+    <p class="mb-6 max-w-sm text-sm text-gray-300">{{ message }}</p>
     <div class="flex gap-3">
       <button
         v-if="showRetry"

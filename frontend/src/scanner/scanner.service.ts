@@ -74,10 +74,8 @@ export class ScannerService {
 
     try {
       this.cameras = (await getAvailableCameras()).map((c) => ({ id: c.id, label: c.label }))
-      this.torchAvailable = await hasTorchSupport()
     } catch {
       this.cameras = []
-      this.torchAvailable = false
     }
 
     this.setStatus('starting')
@@ -88,6 +86,7 @@ export class ScannerService {
         () => {},
         this.config,
       )
+      this.torchAvailable = await hasTorchSupport()
       this.setStatus('scanning')
     } catch (err) {
       this.setStatus('error')

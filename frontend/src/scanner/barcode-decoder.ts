@@ -25,11 +25,11 @@ export async function getAvailableCameras(): Promise<CameraDevice[]> {
   }
 }
 
-export function createScanner(
+export async function createScanner(
   onScanSuccess: (decodedText: string) => void,
   onScanFailure: () => void,
   config: ScannerConfig,
-): Html5Qrcode {
+): Promise<Html5Qrcode> {
   if (html5QrcodeInstance) {
     destroyScanner()
   }
@@ -51,7 +51,7 @@ export function createScanner(
     ],
   })
 
-  void html5QrcodeInstance.start(
+  await html5QrcodeInstance.start(
     { facingMode: 'environment' },
     {
       fps: config.fps,
@@ -157,27 +157,23 @@ export async function toggleTorch(): Promise<boolean> {
 }
 
 export async function hasTorchSupport(): Promise<boolean> {
+  if (!html5QrcodeInstance) return false
+
   try {
-    const cameras = await getAvailableCameras()
-    if (cameras.length === 0) return false
+    const state = html5QrcodeInstance.getState()
+    if (state !== 2) return false
 
-    const backCamera = cameras.find(
-      (c) => c.label.toLowerCase().includes('back') || c.label.toLowerCase().includes('trasera'),
-    )
-    const cameraId = backCamera?.id ?? cameras[0]?.id
-    if (!cameraId) return false
+    const videoElement = document.querySelector(`#${SCANNER_CONTAINER_ID} video`)
+    if (!videoElement) return false
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { deviceId: cameraId },
-    })
+    const mediaStream = (videoElement as HTMLVideoElement).srcObject as MediaStream | null
+    if (!mediaStream) return false
 
-    const track = stream.getVideoTracks()[0]
-    const capabilities = track.getCapabilities() as { torch?: boolean }
-    const hasTorch = capabilities.torch === true
+    const videoTrack = mediaStream.getVideoTracks()[0]
+    if (!videoTrack) return false
 
-    stream.getTracks().forEach((t) => t.stop())
-
-    return hasTorch
+    const capabilities = videoTrack.getCapabilities() as { torch?: boolean }
+    return capabilities.torch === true
   } catch {
     return false
   }
